@@ -1,0 +1,4 @@
+# files are stored byte for byte
+* -text
+# over GitHub's 100 MB limit, so kept in Git LFS
+compiler/clang.exe filter=lfs diff=lfs merge=lfs -text

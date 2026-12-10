@@ -1,0 +1,51 @@
+# XDK 5558 layout. CDevice_* proven on Bilbo le Hobbit default.xbe; the other keys are still the 5659 values.
+[layout]
+# D3D8 CDevice at D3D_Device; miniport at +0x1C18 (teardown 0x250441)
+CDevice_Push              = 0x0 # 5558: SetTexture 0x24AE30
+CDevice_PushThreshold     = 0x4 # 5558: SetTexture 0x24AE30 compares push with it
+CDevice_BaseVertex        = 0x1C # 5558: DrawIndexedVertices 0x24C05E
+CDevice_IndexBuffer       = 0x79C # 5558: device teardown 0x250484 releases it
+CDevice_ZScale            = 0x944 # 5558: viewport push 0x24E5AC multiplies the Z range by it
+CDevice_SuperSampleX      = 0x958 # 5558: 0x249E5A
+CDevice_SuperSampleY      = 0x95C # 5558: 0x249E63
+CDevice_Transforms        = 0xC50 # 5558: 0x24A6C6 lea [dev+state*64+0xC50]
+CDevice_Textures          = 0xF78 # 5558: SetTexture 0x24AE40
+CDevice_Palettes          = 0xF88 # 5558: teardown 0x2504A7 releases the 4 slots
+CDevice_RenderTarget      = 0x19F4 # 5558: 0x24A2E7, 0x24C4EB
+CDevice_Depth             = 0x19F8 # 5558: 0x24A341, 0x24C4FC
+CDevice_BackBuffer        = 0x1A04 # 5558: GetBackBuffer2 0x24A5FD, index 0
+CDevice_FrontBuffer       = 0x1A08 # 5558: GetBackBuffer2 0x24A5FD, index -1
+CDevice_SwapCount         = 0x2468 # 5558: swap fence 0x24D3D5
+CDevice_Size              = 0x2490 # 5558: Direct3D_CreateDevice 0x25711A clears 0x924 dwords
+CDevice_Flags             = 0x8 # 5558: Direct3D_CreateDevice 0x2570F2
+CDevice_Time              = 0x2C # 5558: SetTexture 0x24AE53
+CDevice_PixelShader       = 0x780 # 5558: SetPixelShader 0x24B7A8
+CDevice_VertexShader      = 0x790 # 5558: SetVertexShader 0x249F6C stores the shader object
+CDevice_BackBufferScale   = 0x968 # 5558: 0x250886 stores X, 0x25089F Y
+CDevice_Viewport          = 0xED0 # 5558: 0x24A971 stores X, Y at +4
+CDevice_ScreenSpaceOffset = 0xEE8 # 5558: viewport push 0x24E50E adds X, Y
+CDevice_AutoDepth         = 0x1A10 # 5558: frame buffer code 0x2502D8
+CDevice_VBlankCallback    = 0x1DA8 # 5558: 0x24B0FA stores the callback
+CDevice_VBlankEvent       = 0x1DAC # 5558: callback + 4 (inferred, no direct reference)
+CDevice_DisplayFlags      = 0x1DCC # 5558: 0x257ED7
+CDevice_VBlankCount       = 0x1DD8 # 5558: 0x257F6B increments it
+CDevice_Field             = 0x1DE8 # 5558: miniport 0x1C18 + 0x1D0
+CDevice_GammaRamps        = 0x1DF4 # 5558: 0x24B6DA
+CDevice_GammaPending      = 0x23F4 # 5558: miniport + 0x7DC, 0x24A69E
+# D3D8 globals
+DirtyFlags_Texture        = 0x4800 # D3D_InitDefaultState 0x2622B0 ors it into D3D_DirtyFlags
+TextureState_Stage        = 32     # D3DDevice_SetTextureStageStateNotInline 0x2599F0: [stage * 32 + type] dwords
+Stream_Size               = 12     # D3DDevice_SetStreamSource 0x25C930 indexes the stream table by n * 12
+Stream_Stride             = 0x0    # D3DDevice_SetStreamSource 0x25C930 stores Stride
+Stream_Buffer             = 0x8    # D3DDevice_SetStreamSource 0x25C930 stores the vertex buffer
+PixelShader_Definition    = 0x8    # D3DDevice_CreatePixelShader 0x260980 stores the definition pointer
+# DSOUND, code matched byte for byte with 5849
+CDirectSoundStream_Vtable  = 0x0   # DSound_StreamVtable holds CDirectSoundStream_AddRef 0x1EB0C6 first
+CDirectSoundStream_Vtable2 = 0x4   # DSound_StreamVtable2 is 0x10 before it
+EffectsImage_Skip0         = 0x804 # XAudioDownloadEffectsImage 0x1EBA06 and its callees match 5849
+EffectsImage_Skip1         = 0x80C
+EffectsImage_Desc          = 0x818
+# XAPI XPP device type record
+XPP_Current               = 0x0    # XGetDevices 0x26E1D1 returns it
+XPP_Changed               = 0x4    # XGetDevices 0x26E1D1 clears it, XGetDeviceChanges 0x26E1F3 tests it
+XPP_Previous              = 0x8    # XGetDevices 0x26E1D1 copies Current into it
