@@ -2,7 +2,7 @@
 setlocal
 set "GAME_TITLE=Bilbo le Hobbit"
 set "GAME_XBE=default.xbe"
-set "GAME_EXE=Bilbo"
+set "GAME_EXE=BilboRecomp"
 title %GAME_TITLE% - Build
 cd /d "%~dp0"
 echo.

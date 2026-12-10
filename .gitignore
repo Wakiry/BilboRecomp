@@ -7,8 +7,8 @@
 !/assets/.gitkeep
 
 # created when the game runs
-/Bilbo.dll
-/Bilbo_built.txt
+/BilboRecomp.dll
+/BilboRecomp_built.txt
 /compiler/work/
 settings.toml
 /logs/

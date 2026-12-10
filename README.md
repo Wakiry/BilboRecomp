@@ -32,12 +32,12 @@ Get-FileHash default.xbe -Algorithm SHA1
 ### Installation (archive prête à jouer)
 
 1. Extrayez l'archive `BilboRecomp.zip` dans un dossier (ex : `C:\Jeux\Bilbo\`).
-2. Ouvrez le dossier `assets\` situé à côté de `Bilbo.exe`.
+2. Ouvrez le dossier `assets\` situé à côté de `BilboRecomp.exe`.
 3. Placez-y **soit** votre image disque `.iso` complète (PAL), **soit** tous les fichiers extraits du disque Xbox (`default.xbe`, `*.DFS`, `audio.000`, `Movies/`, etc.).
-4. Lancez `Bilbo.exe`. Au premier démarrage, une barre de progression s'affiche pendant environ 10 secondes pour compiler `Bilbo.dll` à partir de votre copie. Les lancements suivants sont instantanés.
+4. Lancez `BilboRecomp.exe`. Au premier démarrage, une barre de progression s'affiche pendant environ 10 secondes pour compiler `BilboRecomp.dll` à partir de votre copie. Les lancements suivants sont instantanés.
 5. Une fois la compilation terminée, une fenêtre affiche « The game is ready » : cliquez sur **Start** (ou appuyez sur Entrée).
 
-Les réglages sont enregistrés dans `settings.toml`, à côté de `Bilbo.exe`. Pour afficher un écran de démarrage, placez un fichier `splash.png` (ou `.bmp`) à côté de l'exécutable.
+Les réglages sont enregistrés dans `settings.toml`, à côté de `BilboRecomp.exe`. Pour afficher un écran de démarrage, placez un fichier `splash.png` (ou `.bmp`) à côté de l'exécutable.
 
 ### Configuration requise
 
@@ -117,12 +117,12 @@ Get-FileHash default.xbe -Algorithm SHA1
 ### Installation (ready-to-play archive)
 
 1. Extract `BilboRecomp.zip` into a folder (e.g. `C:\Games\Hobbit\`).
-2. Open the `assets\` folder next to `Bilbo.exe`.
+2. Open the `assets\` folder next to `BilboRecomp.exe`.
 3. Put in it **either** your complete `.iso` disc image (PAL), **or** all files extracted from the Xbox disc (`default.xbe`, `*.DFS`, `audio.000`, `Movies/`, etc.).
-4. Run `Bilbo.exe`. On first launch, a progress bar appears for about 10 seconds while `Bilbo.dll` is compiled from your copy. Later launches start instantly.
+4. Run `BilboRecomp.exe`. On first launch, a progress bar appears for about 10 seconds while `BilboRecomp.dll` is compiled from your copy. Later launches start instantly.
 5. Once compilation is done, a window says "The game is ready": click **Start** (or press Enter).
 
-Settings are saved in `settings.toml`, next to `Bilbo.exe`. To show a splash screen at launch, place a `splash.png` (or `.bmp`) next to the executable.
+Settings are saved in `settings.toml`, next to `BilboRecomp.exe`. To show a splash screen at launch, place a `splash.png` (or `.bmp`) next to the executable.
 
 ### System requirements
 

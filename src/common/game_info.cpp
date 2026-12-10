@@ -392,7 +392,7 @@ void Restart() {
     static std::atomic<bool> restarting{false};
     if (restarting.exchange(true)) return;
     app::Save();
-    std::thread([] { kernel::Relaunch("Bilbo"); }).detach();
+    std::thread([] { kernel::Relaunch("BilboRecomp"); }).detach();
 }
 
 // The menu's words, in the language selected on its "Langue" line, from the next frame on. Columns follow kLanguages.
@@ -595,7 +595,7 @@ const app::GameInfo app::kGame = {
     .settings = "settings.toml",          // settings file beside the exe
     .splash = L"splash",                  // optional splash.png or splash.bmp beside the exe
     .missing = L"Put the game in the assets folder: its disc image (.iso), or default.xbe with its folders beside it.",
-    .images = {{"default.xbe", "Bilbo"}}, // each recompiled xbe and its exe, for title launches
+    .images = {{"default.xbe", "BilboRecomp"}}, // each recompiled xbe and its exe, for title launches
     .options = {{"widescreen", &g_widescreen, nullptr},  // game settings kept in the settings file
                 {"language", nullptr, &g_language},
                 {"mouse_sensitivity", nullptr, &g_sensitivity},
