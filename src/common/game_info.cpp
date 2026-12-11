@@ -610,4 +610,8 @@ const app::GameInfo app::kGame = {
     .ui = OptionsMenu,                    // ImGui drawing each frame
     .pad = KeyPad,                        // changes a polled pad
     .rumble = nullptr,                    // changes a rumble before it is set
+    // the releases this executable runs, by their default.xbe's SHA-1, each with its own config (told apart by the
+    // entry point): config/game.toml and config/game_us.toml. Both discs have the five languages of kLanguages.
+    .releases = {{"default.xbe", "5490a7421ffc362b429ae8f5afcf2da9a02c6600"},    // Europe
+                 {"default.xbe", "3a71a6dd824975eef1e769b71905a9ac441aa041"}},  // USA, Asia
 };

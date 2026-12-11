@@ -41,19 +41,22 @@ if not defined TOOLS_OK (
 )
 for /f "tokens=*" %%v in ('clang++ --version ^| findstr /i version') do echo       %%v
 
-rem symbols
-echo [2/3] XDK symbols
+rem release: told by the SHA-1 of the xbe, as CMakeLists.txt picks its config
+echo [2/3] Game release
+set "SHA1="
+for /f "usebackq tokens=*" %%h in (`powershell -NoProfile -Command "(Get-FileHash -Algorithm SHA1 -LiteralPath 'assets\%GAME_XBE%').Hash"`) do set "SHA1=%%h"
+set "RELEASE="
+if /i "%SHA1%"=="5490a7421ffc362b429ae8f5afcf2da9a02c6600" set "RELEASE=Europe"
+if /i "%SHA1%"=="3a71a6dd824975eef1e769b71905a9ac441aa041" set "RELEASE=USA / Asia"
+if not defined RELEASE (
+    echo       assets\%GAME_XBE% is not a supported release, SHA-1 %SHA1%
+    echo       Supported: the European disc and the USA / Asia disc.
+    goto :fail
+)
+echo       %RELEASE%
 cmake --preset release >nul || goto :fail
-findstr /b /l /c:"[symbols]" config\game.toml >nul 2>nul && echo       config\game.toml already written && goto :game
-cmake --build out\build\release --target xbe_symbols >nul || goto :fail
-rem the configure step wrote where the SDK is
-if not exist out\build\release\sdk_dir.txt echo       out\build\release\sdk_dir.txt was not written, update the SDK. && goto :fail
-set /p SDK=<out\build\release\sdk_dir.txt
-if not exist config mkdir config
-"%OUT%\xbe_symbols.exe" assets\%GAME_XBE% "%SDK%\xdk" --library %GAME_EXE%.dll --out config\game.toml || goto :fail
 
 rem game
-:game
 echo [3/3] Game code
 echo       first build recompiles %GAME_XBE%, expect 30 to 90 minutes ...
 cmake --build out\build\release || goto :fail

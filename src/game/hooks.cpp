@@ -1,10 +1,12 @@
-// Hooks for default.xbe. A strong definition replaces the recompiled function at that address, for example:
+// Hooks for default.xbe, shared by the European and the USA / Asia releases. A strong definition replaces the
+// recompiled function of that name; each release's config (config/game.toml, config/game_us.toml) gives its address in
+// [names], and its variables' in [data], read with SYM(). For example:
 //
 // #include "xdk/hle.h"
 //
-// X86_EXTERN_FUNC(__imp__sub_00012345);
-// X86_FUNC(sub_00012345) {
-//     __imp__sub_00012345(ctx, base);  // the original
+// X86_EXTERN_FUNC(__imp__sub_Name);
+// X86_FUNC(sub_Name) {
+//     __imp__sub_Name(ctx, base);  // the original
 // }
 
 #include <algorithm>
@@ -50,36 +52,36 @@ bool Corrected(const uint8_t* base, uint32_t view) {
 
 // view::UpdateV2C(): the projection matrix, computed again when flag 4 is set. [0][0] is at +10C. The flag is set
 // every time, so that switching the option takes effect at once.
-X86_EXTERN_FUNC(__imp__sub_00132680);
-X86_FUNC(sub_00132680) {
+X86_EXTERN_FUNC(__imp__sub_View_UpdateV2C);
+X86_FUNC(sub_View_UpdateV2C) {
     uint32_t view = ctx.ecx;
     uint32_t flags = Read<uint32_t>(base, view + 0x88) | 0x4;
     std::memcpy(base + view + 0x88, &flags, sizeof(flags));
-    __imp__sub_00132680(ctx, base);
+    __imp__sub_View_UpdateV2C(ctx, base);
     if (Corrected(base, view)) ScaleFloat(base, view + 0x10C, kSqueeze);
 }
 
 // view::GetViewPlanes(x0, y0, x1, y1, ...): the culling planes around a rectangle in pixels from the centre. Widened,
 // or the scenery would vanish at the new edges.
-X86_EXTERN_FUNC(__imp__sub_00132B00);
-X86_FUNC(sub_00132B00) {
+X86_EXTERN_FUNC(__imp__sub_View_GetViewPlanes);
+X86_FUNC(sub_View_GetViewPlanes) {
     if (Corrected(base, ctx.ecx)) {
         ScaleFloat(base, ctx.esp + 4, 1.0f / kSqueeze);
         ScaleFloat(base, ctx.esp + 12, 1.0f / kSqueeze);
     }
-    __imp__sub_00132B00(ctx, base);
+    __imp__sub_View_GetViewPlanes(ctx, base);
 }
 
 // view::RayFromScreen(p0, p1, x, y, system): the ray under a screen pixel, x from the viewport's left. The screen's
 // own edges now see further out; pixels inside it are the interface's, which are narrowed to match the 3D.
-X86_EXTERN_FUNC(__imp__sub_001323A0);
-X86_FUNC(sub_001323A0) {
+X86_EXTERN_FUNC(__imp__sub_View_RayFromScreen);
+X86_FUNC(sub_View_RayFromScreen) {
     if (Corrected(base, ctx.ecx)) {
         float width = float(Read<int>(base, ctx.ecx + 0x5C));
         float x = Read<float>(base, ctx.esp + 12);
         if (x <= 0.0f || x >= width) WriteFloat(base, ctx.esp + 12, width * 0.5f + (x - width * 0.5f) / kSqueeze);
     }
-    __imp__sub_001323A0(ctx, base);
+    __imp__sub_View_RayFromScreen(ctx, base);
 }
 
 // "Distance d'affichage": the far plane, the fog and the distances at which scenery disappears, all by the same factor.
@@ -91,43 +93,39 @@ float DrawDistance() { return float(std::clamp(app::Get().draw_distance, 100u, 3
 
 // view::SetZLimits(near, far). The world's cameras ask for 50000; the small 3D views of the interface (far 1000) are
 // left alone. The sky is drawn around the camera, so a further far plane keeps it.
-X86_EXTERN_FUNC(__imp__sub_001319D0);
-X86_FUNC(sub_001319D0) {
+X86_EXTERN_FUNC(__imp__sub_View_SetZLimits);
+X86_FUNC(sub_View_SetZLimits) {
     if (Read<float>(base, ctx.esp + 8) >= 10000.0f) ScaleFloat(base, ctx.esp + 8, DrawDistance());
-    __imp__sub_001319D0(ctx, base);
+    __imp__sub_View_SetZLimits(ctx, base);
 }
 
 // the engine's SetRenderState(state, value): 5E and 5F are D3DRS_FOGSTART and D3DRS_FOGEND, floats
-X86_EXTERN_FUNC(__imp__sub_0012D290);
-X86_FUNC(sub_0012D290) {
+X86_EXTERN_FUNC(__imp__sub_Eng_SetRenderState);
+X86_FUNC(sub_Eng_SetRenderState) {
     uint32_t state = Read<uint32_t>(base, ctx.esp + 4);
     if (state == 0x5E || state == 0x5F) ScaleFloat(base, ctx.esp + 8, DrawDistance());
-    __imp__sub_0012D290(ctx, base);
+    __imp__sub_Eng_SetRenderState(ctx, base);
 }
 
 // obj_mgr::SolveVisibleObjects(view), each frame. The distances it and the clutter manager go by are numbers in the
 // game's data that nothing else reads, written here from their original values:
-// 2AD268: beyond 5000, small objects are not drawn.
-// 2848A4, 2848AC: each kind of clutter (grass, small props) appears within 0.9 of its distance, goes beyond 1.1 of it.
-X86_EXTERN_FUNC(__imp__sub_00146200);
-X86_FUNC(sub_00146200) {
+// Game_SmallObjectDistance: beyond 5000, small objects are not drawn.
+// Game_ClutterNear, Game_ClutterFar: each kind of clutter (grass, small props) appears within 0.9 of its distance, goes beyond 1.1 of it.
+X86_EXTERN_FUNC(__imp__sub_ObjMgr_SolveVisibleObjects);
+X86_FUNC(sub_ObjMgr_SolveVisibleObjects) {
     float by = DrawDistance();
-    WriteFloat(base, 0x2AD268, 5000.0f * by);
-    WriteFloat(base, 0x2848A4, 0.9f * by);
-    WriteFloat(base, 0x2848AC, 1.1f * by);
-    __imp__sub_00146200(ctx, base);
+    WriteFloat(base, SYM(Game_SmallObjectDistance), 5000.0f * by);
+    WriteFloat(base, SYM(Game_ClutterNear), 0.9f * by);
+    WriteFloat(base, SYM(Game_ClutterFar), 1.1f * by);
+    __imp__sub_ObjMgr_SolveVisibleObjects(ctx, base);
 }
 
-// Changing the language without restarting. The engine keeps the language's name ("FRE") at 0x2B9E28 and builds every
+// Changing the language without restarting. The engine keeps the language's name ("FRE") and builds every
 // path with it: text tables, subtitles and voices. Subtitles and voices are loaded with each level, the menu's text
 // tables once at boot. So on the main menu, with no level loaded, loading those tables again is the whole change. In a
 // level its voices and subtitles would stay in the old language: there the options menu offers a restart instead.
 namespace {
 
-constexpr uint32_t kFrontEnd = 0x2B9710;                // FrontEnd_Mgr: +78 state, +7C level, -1 on the main menu
-constexpr uint32_t kStringMgr = 0x37061C;               // g_StringMgr
-constexpr uint32_t kUiName = 0x265B28;                  // "ui"
-constexpr uint32_t kStringsName = 0x26B1A4;             // "Strings", the same file under the name the widgets use
 bool g_reloading = false;                               // game thread only
 
 using GuestFunction = void (*)(X86Context& __restrict, uint8_t*);
@@ -149,29 +147,29 @@ void CallGuest(const X86Context& from, uint8_t* base, GuestFunction function, ui
 
 }  // namespace
 
-X86_EXTERN_FUNC(__imp__sub_001070B0);  // loads the "ui" table in the console's language, and sets the name
-X86_EXTERN_FUNC(__imp__sub_000FF580);  // loads the chapters' descriptions
-X86_EXTERN_FUNC(__imp__sub_000431D0);  // loads the quests' names and descriptions
-X86_EXTERN_FUNC(__imp__sub_001FC300);  // string_mgr::UnloadTable(name)
-X86_EXTERN_FUNC(__imp__sub_001FC240);  // string_mgr::LoadTable(name, path)
+X86_EXTERN_FUNC(__imp__sub_FrontEnd_LoadUiStrings);  // loads the "ui" table in the console's language, and sets the name
+X86_EXTERN_FUNC(__imp__sub_Chapters_LoadDescriptions);  // loads the chapters' descriptions
+X86_EXTERN_FUNC(__imp__sub_Quests_LoadDescriptions);  // loads the quests' names and descriptions
+X86_EXTERN_FUNC(__imp__sub_StringMgr_UnloadTable);  // string_mgr::UnloadTable(name)
+X86_EXTERN_FUNC(__imp__sub_StringMgr_LoadTable);  // string_mgr::LoadTable(name, path)
 
 // while reloading, the "ui" file is also loaded again as "Strings", as the boot did from inside a larger function
-X86_FUNC(sub_001FC240) {
+X86_FUNC(sub_StringMgr_LoadTable) {
     uint32_t name = Read<uint32_t>(base, ctx.esp + 4);
     uint32_t path = Read<uint32_t>(base, ctx.esp + 8);
-    if (!g_reloading || name != kUiName) {
-        __imp__sub_001FC240(ctx, base);
+    if (!g_reloading || name != SYM(Game_StrUi)) {
+        __imp__sub_StringMgr_LoadTable(ctx, base);
         return;
     }
     // the path is in a buffer the next resource lookup reuses
     char copy[260] = {};
     std::strncpy(copy, reinterpret_cast<const char*>(base + path), sizeof(copy) - 1);
     X86Context before = ctx;
-    __imp__sub_001FC240(ctx, base);
+    __imp__sub_StringMgr_LoadTable(ctx, base);
     uint32_t kept = before.esp - 0x400;
     std::memcpy(base + kept, copy, sizeof(copy));
-    CallGuest(before, base, __imp__sub_001FC300, kStringMgr, {kStringsName}, 0x400);
-    CallGuest(before, base, __imp__sub_001FC240, kStringMgr, {kStringsName, kept}, 0x400);
+    CallGuest(before, base, __imp__sub_StringMgr_UnloadTable, SYM(Game_StringMgr), {SYM(Game_StrStrings)}, 0x400);
+    CallGuest(before, base, __imp__sub_StringMgr_LoadTable, SYM(Game_StringMgr), {SYM(Game_StrStrings), kept}, 0x400);
 }
 
 namespace {
@@ -194,34 +192,34 @@ void LogFrameRate() {
 // eng_PageFlip(): the end of every frame, in the menus as in the levels, between two frames' drawing. The front end's
 // update calls it first, then acts on its state: 6 is the main menu waiting, 5 closes the dialog on top and opens the
 // main menu. An open dialog keeps the labels it was made with, so after a change the main menu is made again.
-X86_EXTERN_FUNC(__imp__sub_0012D920);
-X86_FUNC(sub_0012D920) {
-    // The title waits here for two vertical blanks since the last frame ([0x2CAA40] of [0x2BAA04] ms each): 30 a
+X86_EXTERN_FUNC(__imp__sub_Eng_PageFlip);
+X86_FUNC(sub_Eng_PageFlip) {
+    // The title waits here for two vertical blanks since the last frame ([Game_BlanksPerFrame] of [Game_BlankMs] ms each): 30 a
     // second. Above that setting the wait is told no time is needed, and the runtime's own limit (fps_cap) paces the
     // frames; the game moves things by the time each frame took.
     bool faster = app::Get().fps_cap != 30;
-    uint32_t blanks = Read<uint32_t>(base, 0x2CAA40);
-    float blank_ms = Read<float>(base, 0x2BAA04);
+    uint32_t blanks = Read<uint32_t>(base, SYM(Game_BlanksPerFrame));
+    float blank_ms = Read<float>(base, SYM(Game_BlankMs));
     if (faster) {
         uint32_t one = 1;
-        std::memcpy(base + 0x2CAA40, &one, sizeof(one));
-        WriteFloat(base, 0x2BAA04, 0.0f);
+        std::memcpy(base + SYM(Game_BlanksPerFrame), &one, sizeof(one));
+        WriteFloat(base, SYM(Game_BlankMs), 0.0f);
     }
-    __imp__sub_0012D920(ctx, base);
+    __imp__sub_Eng_PageFlip(ctx, base);
     if (faster) {
-        std::memcpy(base + 0x2CAA40, &blanks, sizeof(blanks));
-        WriteFloat(base, 0x2BAA04, blank_ms);
+        std::memcpy(base + SYM(Game_BlanksPerFrame), &blanks, sizeof(blanks));
+        WriteFloat(base, SYM(Game_BlankMs), blank_ms);
     }
     LogFrameRate();
     static uint32_t menu_depth = 0;  // dialogs open when it is the main menu alone
     static bool stale = false;       // the main menu on screen still has the old labels
-    if (Read<int>(base, kFrontEnd + 0x78) != 6 || Read<int>(base, kFrontEnd + 0x7C) != -1) {
+    if (Read<int>(base, SYM(Game_FrontEnd) + 0x78) != 6 || Read<int>(base, SYM(Game_FrontEnd) + 0x7C) != -1) {
         menu_depth = 0;
         stale = false;
         return;
     }
     // the interface's user, its count of open dialogs
-    uint32_t depth = Read<uint32_t>(base, Read<uint32_t>(base, 0x2BA82C) + 0xAC8);
+    uint32_t depth = Read<uint32_t>(base, Read<uint32_t>(base, SYM(Game_UiUser)) + 0xAC8);
     if (!menu_depth || depth < menu_depth) menu_depth = depth;
 
     uint32_t wanted = app::WantedLanguage();
@@ -229,55 +227,55 @@ X86_FUNC(sub_0012D920) {
         LOGR("Language: reloading the texts, %u -> %u", app::ActiveLanguage(), wanted);
         app::SetActiveLanguage(wanted);
         g_reloading = true;
-        CallGuest(ctx, base, __imp__sub_001070B0, kFrontEnd);
+        CallGuest(ctx, base, __imp__sub_FrontEnd_LoadUiStrings, SYM(Game_FrontEnd));
         g_reloading = false;
         // the chapters' descriptions are loaded as at boot, when the level number is still 0
-        uint32_t level = Read<uint32_t>(base, kFrontEnd + 0x7C), boot = 0;
-        std::memcpy(base + kFrontEnd + 0x7C, &boot, sizeof(boot));
-        CallGuest(ctx, base, __imp__sub_000FF580, 0x2B85E0);
-        std::memcpy(base + kFrontEnd + 0x7C, &level, sizeof(level));
-        CallGuest(ctx, base, __imp__sub_000431D0, 0x2B2B58);
+        uint32_t level = Read<uint32_t>(base, SYM(Game_FrontEnd) + 0x7C), boot = 0;
+        std::memcpy(base + SYM(Game_FrontEnd) + 0x7C, &boot, sizeof(boot));
+        CallGuest(ctx, base, __imp__sub_Chapters_LoadDescriptions, SYM(Game_ChapterMgr));
+        std::memcpy(base + SYM(Game_FrontEnd) + 0x7C, &level, sizeof(level));
+        CallGuest(ctx, base, __imp__sub_Quests_LoadDescriptions, SYM(Game_QuestMgr));
         LOGR("Language: done");
         stale = true;
     }
     if (stale && depth == menu_depth) {  // no submenu over it
         stale = false;
         uint32_t open_main_menu = 5;
-        std::memcpy(base + kFrontEnd + 0x78, &open_main_menu, sizeof(open_main_menu));
+        std::memcpy(base + SYM(Game_FrontEnd) + 0x78, &open_main_menu, sizeof(open_main_menu));
     }
 }
 
 // The game's clock, once a frame: it advances the world by the time since the last call, but throws away a time of
 // 10 ms or less (+28), which every frame is above 100 a second: the world would stand still. For limits above 60 that
 // floor is lowered while it runs, so that the short frames count.
-X86_EXTERN_FUNC(__imp__sub_0014D190);
-X86_FUNC(sub_0014D190) {
+X86_EXTERN_FUNC(__imp__sub_Game_Clock);
+X86_FUNC(sub_Game_Clock) {
     uint32_t clock = ctx.ecx, limit = app::Get().fps_cap;
     if (limit == 30 || limit == 60) {
-        __imp__sub_0014D190(ctx, base);
+        __imp__sub_Game_Clock(ctx, base);
         return;
     }
     float floor_ms = Read<float>(base, clock + 0x28);
     WriteFloat(base, clock + 0x28, 0.05f);
-    __imp__sub_0014D190(ctx, base);
+    __imp__sub_Game_Clock(ctx, base);
     WriteFloat(base, clock + 0x28, floor_ms);
 }
 
 // Bilbo's jump, checked once a frame (the jump state's update): it counts him as landed when his height above the
 // ground plus what he rises in this frame is only a few units. Above about 100 frames a second that is true as soon
 // as he takes off, so he could not jump. For that test he rises as much as in a 1/60 s frame.
-X86_EXTERN_FUNC(__imp__sub_0004D500);
-X86_FUNC(sub_0004D500) {
+X86_EXTERN_FUNC(__imp__sub_Bilbo_UpdateJump);
+X86_FUNC(sub_Bilbo_UpdateJump) {
     constexpr float kFrame = 1.0f / 60.0f;
     uint32_t bilbo = ctx.ecx;
     float frame = Read<float>(base, bilbo + 0x7A0);  // this frame's time, in seconds
     float rise = Read<float>(base, bilbo + 0x5D4);   // upward speed
     if (rise <= 0.0f || frame <= 0.0f || frame >= kFrame) {
-        __imp__sub_0004D500(ctx, base);
+        __imp__sub_Bilbo_UpdateJump(ctx, base);
         return;
     }
     float tested = rise * (kFrame / frame);
     WriteFloat(base, bilbo + 0x5D4, tested);
-    __imp__sub_0004D500(ctx, base);
+    __imp__sub_Bilbo_UpdateJump(ctx, base);
     if (Read<float>(base, bilbo + 0x5D4) == tested) WriteFloat(base, bilbo + 0x5D4, rise);
 }

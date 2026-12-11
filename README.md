@@ -9,19 +9,19 @@
 Recompilation statique native pour Windows 64 bits de la version Xbox originale de *Bilbo le Hobbit* (2003), propulsée par [XboxXBERecomp](https://github.com/TGP482/XboxXBE-Recomp). Ce n'est pas un émulateur : le code du jeu tourne nativement sur PC.
 
 > [!IMPORTANT]
-> Ce projet ne contient aucun fichier du jeu. Vous devez fournir les fichiers de votre propre copie européenne (PAL).
+> Ce projet ne contient aucun fichier du jeu. Vous devez fournir les fichiers de votre propre copie, européenne (PAL) ou USA / Asie (NTSC).
 
-### Version du jeu compatible
+### Versions du jeu compatibles
 
-Seule la version **Xbox européenne (PAL)** décrite ci-dessous a été testée. Les autres versions (NTSC-U, NTSC-J) ne sont pas prises en charge.
+Les deux versions Xbox ci-dessous fonctionnent. Le jeu reconnaît la vôtre à l'empreinte SHA-1 de `default.xbe`.
 
-| | |
-|---|---|
-| Titre | The Hobbit (Bilbo le Hobbit), Xbox, 2003 |
-| Région | PAL (Europe), avec français, anglais, allemand, espagnol et italien |
-| ID du titre | `56550023` |
-| Taille de `default.xbe` | 2 932 736 octets |
-| SHA-1 de `default.xbe` | `5490a7421ffc362b429ae8f5afcf2da9a02c6600` |
+| | Europe (PAL) | USA / Asie (NTSC) |
+|---|---|---|
+| ID du titre | `56550023` | `56550023` |
+| Taille de `default.xbe` | 2 932 736 octets | 2 924 544 octets |
+| SHA-1 de `default.xbe` | `5490a7421ffc362b429ae8f5afcf2da9a02c6600` | `3a71a6dd824975eef1e769b71905a9ac441aa041` |
+
+Les deux proposent le français, l'anglais, l'allemand, l'espagnol et l'italien.
 
 Pour vérifier votre copie, dans PowerShell :
 
@@ -33,8 +33,8 @@ Get-FileHash default.xbe -Algorithm SHA1
 
 1. Extrayez l'archive `BilboRecomp.zip` dans un dossier (ex : `C:\Jeux\Bilbo\`).
 2. Ouvrez le dossier `assets\` situé à côté de `BilboRecomp.exe`.
-3. Placez-y **soit** votre image disque `.iso` complète (PAL), **soit** tous les fichiers extraits du disque Xbox (`default.xbe`, `*.DFS`, `audio.000`, `Movies/`, etc.).
-4. Lancez `BilboRecomp.exe`. Au premier démarrage, une barre de progression s'affiche pendant environ 10 secondes pour compiler `BilboRecomp.dll` à partir de votre copie. Les lancements suivants sont instantanés.
+3. Placez-y **soit** votre image disque `.iso` complète (PAL ou NTSC), **soit** tous les fichiers extraits du disque Xbox (`default.xbe`, `*.DFS`, `audio.000`, `Movies/`, etc.).
+4. Lancez `BilboRecomp.exe`. Au premier démarrage, une barre de progression s'affiche le temps de compiler `BilboRecomp.dll` à partir de votre copie. Les lancements suivants sont instantanés.
 5. Une fois la compilation terminée, une fenêtre affiche « The game is ready » : cliquez sur **Start** (ou appuyez sur Entrée).
 
 Les réglages sont enregistrés dans `settings.toml`, à côté de `BilboRecomp.exe`. Pour afficher un écran de démarrage, placez un fichier `splash.png` (ou `.bmp`) à côté de l'exécutable.
@@ -94,19 +94,19 @@ Elles sont enregistrées dans `hdd\E\UDATA\56550023\`.
 Native 64-bit Windows static recompilation of the original Xbox version of *The Hobbit* (2003), powered by [XboxXBERecomp](https://github.com/TGP482/XboxXBE-Recomp). This is not an emulator: the game code runs natively on your PC.
 
 > [!IMPORTANT]
-> This project contains no game files. You must provide the files from your own European (PAL) copy.
+> This project contains no game files. You must provide the files from your own copy, European (PAL) or USA / Asia (NTSC).
 
-### Supported game version
+### Supported game versions
 
-Only the **European (PAL) Xbox** release described below has been tested. Other versions (NTSC-U, NTSC-J) are not supported.
+Both Xbox releases below work. The game recognises yours by the SHA-1 of `default.xbe`.
 
-| | |
-|---|---|
-| Title | The Hobbit, Xbox, 2003 |
-| Region | PAL (Europe), with English, French, German, Spanish and Italian |
-| Title ID | `56550023` |
-| `default.xbe` size | 2,932,736 bytes |
-| `default.xbe` SHA-1 | `5490a7421ffc362b429ae8f5afcf2da9a02c6600` |
+| | Europe (PAL) | USA / Asia (NTSC) |
+|---|---|---|
+| Title ID | `56550023` | `56550023` |
+| `default.xbe` size | 2,932,736 bytes | 2,924,544 bytes |
+| `default.xbe` SHA-1 | `5490a7421ffc362b429ae8f5afcf2da9a02c6600` | `3a71a6dd824975eef1e769b71905a9ac441aa041` |
+
+Both have English, French, German, Spanish and Italian.
 
 To check your copy, in PowerShell:
 
@@ -118,8 +118,8 @@ Get-FileHash default.xbe -Algorithm SHA1
 
 1. Extract `BilboRecomp.zip` into a folder (e.g. `C:\Games\Hobbit\`).
 2. Open the `assets\` folder next to `BilboRecomp.exe`.
-3. Put in it **either** your complete `.iso` disc image (PAL), **or** all files extracted from the Xbox disc (`default.xbe`, `*.DFS`, `audio.000`, `Movies/`, etc.).
-4. Run `BilboRecomp.exe`. On first launch, a progress bar appears for about 10 seconds while `BilboRecomp.dll` is compiled from your copy. Later launches start instantly.
+3. Put in it **either** your complete `.iso` disc image (PAL or NTSC), **or** all files extracted from the Xbox disc (`default.xbe`, `*.DFS`, `audio.000`, `Movies/`, etc.).
+4. Run `BilboRecomp.exe`. On first launch, a progress bar appears while `BilboRecomp.dll` is compiled from your copy. Later launches start instantly.
 5. Once compilation is done, a window says "The game is ready": click **Start** (or press Enter).
 
 Settings are saved in `settings.toml`, next to `BilboRecomp.exe`. To show a splash screen at launch, place a `splash.png` (or `.bmp`) next to the executable.
