@@ -1,0 +1,126 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "The Hobbit",
+  "repo": "Wakiry/BilboRecomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Xbox disc of The Hobbit, Europe (PAL) or USA / Asia (NTSC): the .iso, or the folder with default.xbe",
+      "formats": [{ "type": "file", "extensions": ["iso"] }, { "type": "folder" }],
+      "check": { "file": "default.xbe", "xdvdfs": "default.xbe" }
+    }
+  ],
+  "start": { "program": ["BilboRecomp.exe"], "args": ["--game", "{input:game}"] },
+  "prepare": {
+    "program": ["BilboRecomp.exe"],
+    "args": ["--prepare", "--game", "{input:game}"],
+    "label": "Building the game from your disc",
+    "done": ["{install}/BilboRecomp.dll", "{install}/BilboRecomp_built.txt"]
+  },
+  "saves": ["{install}/hdd/E/UDATA/56550023"],
+  "folders": {
+    "saves": [{ "path": "{install}/hdd/E/UDATA/56550023" }],
+    "logs": [{ "path": "{install}/logs" }]
+  },
+  "config": [{ "id": "main", "format": "toml", "file": [{ "path": "{install}/settings.toml" }] }],
+  "settings": [
+    {
+      "id": "display_mode", "label": "Display mode", "group": "Video",
+      "choices": [
+        { "label": "Borderless", "set": { "display_mode": "\"borderless\"" } },
+        { "label": "Fullscreen", "set": { "display_mode": "\"fullscreen\"" } },
+        { "label": "Windowed", "set": { "display_mode": "\"windowed\"" } }
+      ],
+      "defaults": { "display_mode": "\"borderless\"" }
+    },
+    {
+      "id": "resolution", "label": "Resolution", "group": "Video",
+      "help": "Native uses your screen's own resolution.",
+      "choices": [
+        { "label": "Native", "set": { "width": "0", "height": "0" } },
+        { "label": "1280 x 720", "set": { "width": "1280", "height": "720" } },
+        { "label": "1920 x 1080", "set": { "width": "1920", "height": "1080" } },
+        { "label": "2560 x 1440", "set": { "width": "2560", "height": "1440" } },
+        { "label": "3840 x 2160", "set": { "width": "3840", "height": "2160" } }
+      ],
+      "defaults": { "width": "0", "height": "0" }
+    },
+    {
+      "id": "widescreen", "label": "Widescreen (16:9)", "group": "Video",
+      "help": "A wider camera with the interface kept in proportion, on 16:9 screens.",
+      "choices": [
+        { "label": "On", "set": { "widescreen": "true" } },
+        { "label": "Off", "set": { "widescreen": "false" } }
+      ],
+      "defaults": { "widescreen": "true" }
+    },
+    {
+      "id": "frame_rate", "label": "Frame rate", "group": "Video",
+      "help": "Physics and the jump are corrected for high frame rates. V-Sync is on at 30 and 60.",
+      "choices": [
+        { "label": "30 FPS", "set": { "fps_cap": "30", "vsync": "true" } },
+        { "label": "60 FPS", "set": { "fps_cap": "60", "vsync": "true" } },
+        { "label": "120 FPS", "set": { "fps_cap": "120", "vsync": "false" } },
+        { "label": "240 FPS", "set": { "fps_cap": "240", "vsync": "false" } },
+        { "label": "Unlimited", "set": { "fps_cap": "0", "vsync": "false" } }
+      ],
+      "defaults": { "fps_cap": "60", "vsync": "true" }
+    },
+    {
+      "id": "filtering", "label": "Texture filtering", "group": "Video",
+      "help": "Keeps textures sharp at shallow angles.",
+      "choices": [
+        { "label": "Game's own", "set": { "anisotropic_filtering": "0" } },
+        { "label": "2x", "set": { "anisotropic_filtering": "2" } },
+        { "label": "4x", "set": { "anisotropic_filtering": "4" } },
+        { "label": "8x", "set": { "anisotropic_filtering": "8" } },
+        { "label": "16x", "set": { "anisotropic_filtering": "16" } }
+      ],
+      "defaults": { "anisotropic_filtering": "16" }
+    },
+    {
+      "id": "draw_distance", "label": "Draw distance (%)", "group": "Video",
+      "help": "How far the world, fog and foliage reach. 100 is the console's own.",
+      "slider": { "key": "draw_distance", "min": 100, "max": 300, "step": 10, "format": "%.0f" },
+      "defaults": { "draw_distance": "200" }
+    },
+    {
+      "id": "renderer", "label": "Renderer", "group": "Video", "advanced": true,
+      "help": "Auto picks the best one for your PC.",
+      "choices": [
+        { "label": "Auto", "set": { "renderer_auto": "true" } },
+        { "label": "Direct3D 12", "set": { "renderer_auto": "false", "renderer": "\"d3d12\"" } },
+        { "label": "Direct3D 11", "set": { "renderer_auto": "false", "renderer": "\"d3d11\"" } },
+        { "label": "Vulkan", "set": { "renderer_auto": "false", "renderer": "\"vulkan\"" } }
+      ],
+      "defaults": { "renderer_auto": "false", "renderer": "\"d3d12\"" }
+    },
+    {
+      "id": "language", "label": "Language", "group": "Game",
+      "help": "Text, subtitles and voices.",
+      "choices": [
+        { "label": "English", "set": { "language": "1" } },
+        { "label": "Français", "set": { "language": "4" } },
+        { "label": "Deutsch", "set": { "language": "3" } },
+        { "label": "Español", "set": { "language": "5" } },
+        { "label": "Italiano", "set": { "language": "6" } }
+      ],
+      "defaults": { "language": "4" }
+    },
+    {
+      "id": "mouse_sensitivity", "label": "Mouse sensitivity (%)", "group": "Controls",
+      "slider": { "key": "mouse_sensitivity", "min": 10, "max": 300, "step": 10, "format": "%.0f" },
+      "defaults": { "mouse_sensitivity": "100" }
+    },
+    {
+      "id": "invert_y", "label": "Invert mouse Y", "group": "Controls",
+      "choices": [
+        { "label": "Off", "set": { "mouse_invert_y": "false" } },
+        { "label": "On", "set": { "mouse_invert_y": "true" } }
+      ],
+      "defaults": { "mouse_invert_y": "false" }
+    }
+  ],
+  "system": { "windows": { "version": "10", "graphics": { "d3d11": "11" } } }
+}

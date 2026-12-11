@@ -73,6 +73,9 @@ struct GameFiles {
     std::vector<uint8_t> xbe;
 };
 bool FindGame(GameFiles& game);
+// --prepare on the command line, how a launcher sets the game up: build the code without a window and exit
+bool Preparing();
+void Say(const std::string& line);  // a line on standard output, which the launcher reads
 std::string Sha1(const std::vector<uint8_t>& data);  // lower case hex
 // the recompiled code, <exe>.dll, built from the game in assets when missing or out of date (game_code.cpp) and
 // loaded; false after telling the player why the game cannot start, or when they chose not to start it yet

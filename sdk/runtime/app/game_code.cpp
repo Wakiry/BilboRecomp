@@ -749,6 +749,47 @@ bool BuildWithWindow(std::vector<Target>& targets) {
     return ok && g_start;
 }
 
+std::string Utf8(const std::wstring& text) {
+    int length = WideCharToMultiByte(CP_UTF8, 0, text.data(), int(text.size()), nullptr, 0, nullptr, nullptr);
+    std::string out(size_t(length), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, text.data(), int(text.size()), out.data(), length, nullptr, nullptr);
+    return out;
+}
+
+// --prepare: the same build without a window, its progress as "progress <0 to 1> <text>" lines; a failure's reason
+// is printed last
+bool BuildHeadless(std::vector<Target>& targets) {
+    if (std::wstring blocker = Blocker(targets); !blocker.empty()) {
+        Say(Utf8(blocker));
+        return false;
+    }
+    SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED);
+    std::atomic<bool> done{false};
+    bool ok = false;
+    std::thread worker([&] {
+        ok = Build(targets);
+        done = true;
+    });
+    std::string shown;
+    while (!done) {
+        float part = 0.02f;
+        if (g_progress.stage == Stage::Compiling) part = 0.05f + 0.9f * Fraction();
+        if (g_progress.stage == Stage::Linking) part = 0.97f;
+        char number[16];
+        snprintf(number, sizeof(number), "%.2f", part);
+        std::string line = std::string("progress ") + number + " " + Utf8(StageText());
+        if (line != shown) Say(shown = line);
+        Sleep(250);
+    }
+    worker.join();
+    SetThreadExecutionState(ES_CONTINUOUS);
+    if (!ok) {
+        if (std::wstring tail = CompileLogTail(); !tail.empty()) Say(Utf8(tail));
+        Say("Preparing the game failed. " + Utf8(g_failure) + " Details are in logs\\compile.log.");
+    }
+    return ok;
+}
+
 }  // namespace
 
 bool PrepareGameCode(const GameFiles& game) {
@@ -759,14 +800,16 @@ bool PrepareGameCode(const GameFiles& game) {
     std::vector<Image> images = Images();
     std::vector<Target> stale = StaleTargets(game, images);
     for (const Target& target : stale) LOGR("Game code: building %ls.dll", target.image->exe.c_str());
-    bool built = stale.empty() || BuildWithWindow(stale);
+    bool built = stale.empty() || (Preparing() ? BuildHeadless(stale) : BuildWithWindow(stale));
+    if (built && Preparing()) Say(stale.empty() ? "progress 1 Already built" : "progress 1 Game code built");
     ReleaseMutex(lock);
     CloseHandle(lock);
     if (!built) return false;
     for (const Image& image : images)
         if (image.xbe == IMAGE_XBE && dispatch::Load(CodeDll(image))) return true;
-    MessageBoxW(nullptr, L"The game's code could not be loaded, see the log in the logs folder.", kGame.title,
-                MB_ICONERROR);
+    const wchar_t* unloadable = L"The game's code could not be loaded, see the log in the logs folder.";
+    if (Preparing()) Say(Utf8(unloadable));
+    else MessageBoxW(nullptr, unloadable, kGame.title, MB_ICONERROR);
     return false;
 }
 

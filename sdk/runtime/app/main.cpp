@@ -278,6 +278,10 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     app::GameFiles game;
     if (!app::FindGame(game)) return 1;
     if (!app::PrepareGameCode(game)) return 1;
+    if (app::Preparing()) {  // the setup step ends here, without a game window
+        logx::Flush();
+        return 0;
+    }
 
     bool splash = app::OpenSplash(), handover = app::StartHandover();
 
