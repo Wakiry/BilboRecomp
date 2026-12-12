@@ -28,6 +28,14 @@ Eng_PageFlip               = 0x12D920
 Game_Clock                 = 0x14D190
 Bilbo_UpdateJump           = 0x04D500
 Bilbo_UpdateMove           = 0x04FD60  # applies gravity and moves Bilbo, once a frame in most states
+# the interface's updates, which the game gives a fixed time every frame
+Ui_Input                   = 0x122530  # the dialogs' buttons and key repeat; arg: frames elapsed, always 1
+Ui_Animate                 = 0x121680  # the dialogs' animations; arg: 1/30 s while drawing, 1 in the waiting loops
+Ui_UpdateAudio             = 0x129AB0  # arg: seconds, 0x3D08AB86 in the waiting loops
+Ui_UpdateStreams           = 0x109FF0  # arg: the same
+# these two move by a fixed amount a call, with no time argument
+Ui_UpdateLadybirds         = 0x19C910  # the ladybirds of the menu screens, once a frame
+Ui_DrawItemView            = 0x0E5CD0  # a 3D object turning in a menu, its angle advances each draw
 
 # extra entry points
 [functions]

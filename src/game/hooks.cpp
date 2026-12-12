@@ -174,6 +174,23 @@ X86_FUNC(sub_StringMgr_LoadTable) {
 
 namespace {
 
+// the last frame's time as a share of the console's 1/30 s, at most 1: what a step meant for one frame counts for
+float g_frame_share = 1.0f;
+
+void TimeFrame() {
+    using clock = std::chrono::steady_clock;
+    static clock::time_point last = clock::now();
+    clock::time_point now = clock::now();
+    float share = std::chrono::duration<float>(now - last).count() * 30.0f;
+    last = now;
+    g_frame_share = app::Get().fps_cap == 30 ? 1.0f : std::min(share, 1.0f);
+}
+
+// a function's first argument, a float step the game gives it each frame
+void ScaleStep(uint8_t* base, const X86Context& ctx) {
+    WriteFloat(base, ctx.esp + 4, Read<float>(base, ctx.esp + 4) * g_frame_share);
+}
+
 // the frames shown a second, in the log every 5 seconds
 void LogFrameRate() {
     using clock = std::chrono::steady_clock;
@@ -210,6 +227,7 @@ X86_FUNC(sub_Eng_PageFlip) {
         std::memcpy(base + SYM(Game_BlanksPerFrame), &blanks, sizeof(blanks));
         WriteFloat(base, SYM(Game_BlankMs), blank_ms);
     }
+    TimeFrame();
     LogFrameRate();
     static uint32_t menu_depth = 0;  // dialogs open when it is the main menu alone
     static bool stale = false;       // the main menu on screen still has the old labels
@@ -243,6 +261,60 @@ X86_FUNC(sub_Eng_PageFlip) {
         uint32_t open_main_menu = 5;
         std::memcpy(base + SYM(Game_FrontEnd) + 0x78, &open_main_menu, sizeof(open_main_menu));
     }
+}
+
+// The interface does not use the clock: its animations, scrolling lists and the repeat of a
+// held direction advance by a fixed step each frame, one console frame's worth, so they ran faster the higher the limit.
+// The step is scaled to the time the frame really took.
+X86_EXTERN_FUNC(__imp__sub_Ui_Input);
+X86_FUNC(sub_Ui_Input) {
+    ScaleStep(base, ctx);
+    __imp__sub_Ui_Input(ctx, base);
+}
+
+X86_EXTERN_FUNC(__imp__sub_Ui_Animate);
+X86_FUNC(sub_Ui_Animate) {
+    ScaleStep(base, ctx);
+    __imp__sub_Ui_Animate(ctx, base);
+}
+
+// these two also get the real time of a frame from the world's update, which is left alone: only the fixed step of the
+// waiting loops (saving, loading) is scaled
+constexpr uint32_t kWaitingStep = 0x3D08AB86;  // about 1/30 s
+
+X86_EXTERN_FUNC(__imp__sub_Ui_UpdateAudio);
+X86_FUNC(sub_Ui_UpdateAudio) {
+    if (Read<uint32_t>(base, ctx.esp + 4) == kWaitingStep) ScaleStep(base, ctx);
+    __imp__sub_Ui_UpdateAudio(ctx, base);
+}
+
+X86_EXTERN_FUNC(__imp__sub_Ui_UpdateStreams);
+X86_FUNC(sub_Ui_UpdateStreams) {
+    if (Read<uint32_t>(base, ctx.esp + 4) == kWaitingStep) ScaleStep(base, ctx);
+    __imp__sub_Ui_UpdateStreams(ctx, base);
+}
+
+// The ladybirds take one step a call, turning at random: they are updated only as often as on the console.
+X86_EXTERN_FUNC(__imp__sub_Ui_UpdateLadybirds);
+X86_FUNC(sub_Ui_UpdateLadybirds) {
+    static float due = 0.0f;  // console frames not yet given to them
+    due += g_frame_share;
+    if (due < 1.0f) {
+        ctx.esp += 4;  // return without doing anything
+        return;
+    }
+    due -= 1.0f;
+    __imp__sub_Ui_UpdateLadybirds(ctx, base);
+}
+
+// the turn each draw adds to the angle (+4 of the view) is scaled like the other steps
+X86_EXTERN_FUNC(__imp__sub_Ui_DrawItemView);
+X86_FUNC(sub_Ui_DrawItemView) {
+    uint32_t turn_at = ctx.ecx + 4;
+    float turn = Read<float>(base, turn_at);
+    WriteFloat(base, turn_at, turn * g_frame_share);
+    __imp__sub_Ui_DrawItemView(ctx, base);
+    WriteFloat(base, turn_at, turn);
 }
 
 // The game's clock, once a frame: it advances the world by the time since the last call, but throws away a time of

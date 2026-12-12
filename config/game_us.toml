@@ -29,6 +29,12 @@ Eng_PageFlip               = 0x12D420
 Game_Clock                 = 0x14CDA0
 Bilbo_UpdateJump           = 0x04D530
 Bilbo_UpdateMove           = 0x04FD90
+Ui_Input                   = 0x122080
+Ui_Animate                 = 0x1212C0
+Ui_UpdateAudio             = 0x1295B0
+Ui_UpdateStreams           = 0x109C00
+Ui_UpdateLadybirds         = 0x19C390
+Ui_DrawItemView            = 0x0E5D10
 [functions]
 0x35A30 = ""
 0x370B0 = ""
