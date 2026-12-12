@@ -261,6 +261,33 @@ X86_FUNC(sub_Game_Clock) {
     WriteFloat(base, clock + 0x28, floor_ms);
 }
 
+// Bilbo's gravity and movement, once a frame. Two things there only work at the console's frame rate.
+// After a mid-air attack he hangs for a moment, then is dropped: his speed is set to 14 frames' worth of gravity,
+// so the shorter the frame, the slower he fell, and he glided for seconds. It is set from a 1/30 s frame instead.
+// The game also drops a move shorter than 0.1 unit and then reads his speed back from the distance he really covered.
+// Above about 120 frames a second the start of a fall is shorter than that, and he stayed floating. While it runs, the
+// two minimums shrink with the square of the frame's time, as the first step of a fall does.
+X86_EXTERN_FUNC(__imp__sub_Bilbo_UpdateMove);
+X86_FUNC(sub_Bilbo_UpdateMove) {
+    constexpr float kConsoleFrame = 1.0f / 30.0f, kFrame = 1.0f / 60.0f;
+    float frame = Read<float>(base, ctx.ecx + 0x7A0);  // this frame's time, in seconds
+    if (frame <= 0.0f || frame >= kConsoleFrame) {
+        __imp__sub_Bilbo_UpdateMove(ctx, base);
+        return;
+    }
+    float scale = frame < kFrame ? (frame / kFrame) * (frame / kFrame) : 1.0f;
+    float drop = Read<float>(base, SYM(Game_AirAttackDrop));
+    float min_move = Read<float>(base, SYM(Game_MinMove));
+    float min_move_sq = Read<float>(base, SYM(Game_MinMoveSq));
+    WriteFloat(base, SYM(Game_AirAttackDrop), drop * (kConsoleFrame / frame));
+    WriteFloat(base, SYM(Game_MinMove), min_move * scale);
+    WriteFloat(base, SYM(Game_MinMoveSq), min_move_sq * scale * scale);
+    __imp__sub_Bilbo_UpdateMove(ctx, base);
+    WriteFloat(base, SYM(Game_AirAttackDrop), drop);
+    WriteFloat(base, SYM(Game_MinMove), min_move);
+    WriteFloat(base, SYM(Game_MinMoveSq), min_move_sq);
+}
+
 // Bilbo's jump, checked once a frame (the jump state's update): it counts him as landed when his height above the
 // ground plus what he rises in this frame is only a few units. Above about 100 frames a second that is true as soon
 // as he takes off, so he could not jump. For that test he rises as much as in a 1/60 s frame.

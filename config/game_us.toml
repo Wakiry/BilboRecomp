@@ -28,6 +28,7 @@ StringMgr_LoadTable        = 0x1FBD90
 Eng_PageFlip               = 0x12D420
 Game_Clock                 = 0x14CDA0
 Bilbo_UpdateJump           = 0x04D530
+Bilbo_UpdateMove           = 0x04FD90
 [functions]
 0x35A30 = ""
 0x370B0 = ""
@@ -306,6 +307,9 @@ Game_BlankMs                = 0x2BA07C
 Game_UiUser                 = 0x2B9EA4
 Game_ChapterMgr             = 0x2B7C60
 Game_QuestMgr               = 0x2B21D8
+Game_MinMove                = 0x293060
+Game_MinMoveSq              = 0x2692B8
+Game_AirAttackDrop          = 0x26B964
 [abi]
 D3DDevice_SelectVertexShader = ["eax", "ebx"]
 D3DDevice_SetTextureState_TexCoordIndex = ["esi", "stack"]
