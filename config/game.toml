@@ -36,6 +36,10 @@ Ui_UpdateStreams           = 0x109FF0  # arg: the same
 # these two move by a fixed amount a call, with no time argument
 Ui_UpdateLadybirds         = 0x19C910  # the ladybirds of the menu screens, once a frame
 Ui_DrawItemView            = 0x0E5CD0  # a 3D object turning in a menu, its angle advances each draw
+# these three move their cursor with the left stick by adding Ui_StickStep a call until a whole step is reached
+Ui_MenuStickA              = 0x0EC8F0
+Ui_MenuStickB              = 0x0F3050
+Ui_MenuStickC              = 0x0FD000  # quests and objects
 
 # extra entry points
 [functions]
@@ -323,6 +327,7 @@ Game_QuestMgr               = 0x2B2B58
 Game_MinMove                = 0x2939C0  # float 0.1, a shorter move in one frame is dropped (move function 0x71210)
 Game_MinMoveSq              = 0x269760  # float 0.0001, the same as a squared length, tested first
 Game_AirAttackDrop          = 0x26BE04  # float 14: frames of gravity given at once to drop Bilbo after a mid-air attack (0x4FD60)
+Ui_StickStep                = 0x293A1C  # float 0.2, what a held stick adds a frame to a menu cursor (shared constant)
 
 # argument locations in API order for functions a link time code generated library compiled with another
 # convention: a register (eax ebx ecx edx esi edi ebp) or "stack" for the next stack slot, which the callee pops

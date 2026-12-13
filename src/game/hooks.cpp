@@ -317,6 +317,39 @@ X86_FUNC(sub_Ui_DrawItemView) {
     WriteFloat(base, turn_at, turn);
 }
 
+// Some screens (the quests and objects among them) move their cursor with the left stick by adding a fixed amount every
+// frame until it makes a whole step. That amount, a constant other code shares, is scaled only while such a screen runs.
+namespace {
+void RunWithScaledStickStep(void (*run)(X86Context&, uint8_t*), X86Context& ctx, uint8_t* base) {
+    static bool scaled = false;  // one of these screens inside another must not scale it twice
+    if (scaled) {
+        run(ctx, base);
+        return;
+    }
+    float step = Read<float>(base, SYM(Ui_StickStep));
+    WriteFloat(base, SYM(Ui_StickStep), step * g_frame_share);
+    scaled = true;
+    run(ctx, base);
+    scaled = false;
+    WriteFloat(base, SYM(Ui_StickStep), step);
+}
+}  // namespace
+
+X86_EXTERN_FUNC(__imp__sub_Ui_MenuStickA);
+X86_FUNC(sub_Ui_MenuStickA) {
+    RunWithScaledStickStep(__imp__sub_Ui_MenuStickA, ctx, base);
+}
+
+X86_EXTERN_FUNC(__imp__sub_Ui_MenuStickB);
+X86_FUNC(sub_Ui_MenuStickB) {
+    RunWithScaledStickStep(__imp__sub_Ui_MenuStickB, ctx, base);
+}
+
+X86_EXTERN_FUNC(__imp__sub_Ui_MenuStickC);
+X86_FUNC(sub_Ui_MenuStickC) {
+    RunWithScaledStickStep(__imp__sub_Ui_MenuStickC, ctx, base);
+}
+
 // The game's clock, once a frame: it advances the world by the time since the last call, but throws away a time of
 // 10 ms or less (+28), which every frame is above 100 a second: the world would stand still. For limits above 60 that
 // floor is lowered while it runs, so that the short frames count.

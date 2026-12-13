@@ -35,6 +35,9 @@ Ui_UpdateAudio             = 0x1295B0
 Ui_UpdateStreams           = 0x109C00
 Ui_UpdateLadybirds         = 0x19C390
 Ui_DrawItemView            = 0x0E5D10
+Ui_MenuStickA              = 0x0EC920
+Ui_MenuStickB              = 0x0F3040
+Ui_MenuStickC              = 0x0FCFE0
 [functions]
 0x35A30 = ""
 0x370B0 = ""
@@ -316,6 +319,7 @@ Game_QuestMgr               = 0x2B21D8
 Game_MinMove                = 0x293060
 Game_MinMoveSq              = 0x2692B8
 Game_AirAttackDrop          = 0x26B964
+Ui_StickStep                = 0x2930BC
 [abi]
 D3DDevice_SelectVertexShader = ["eax", "ebx"]
 D3DDevice_SetTextureState_TexCoordIndex = ["esi", "stack"]
