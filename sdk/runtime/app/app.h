@@ -55,9 +55,8 @@ float RenderScale(uint32_t guest_height);
 // the output is 3:2 or wider and the game's "widescreen" option, if it has one, is on: the console reports a
 // widescreen TV
 bool Widescreen();
-// the frame being presented is shown 16:9: Widescreen and it drew a 3D scene. Videos and 2D menus are 4:3 pictures.
+// frames are presented 16:9: Widescreen. Direct3D keeps the proportions of what is drawn 2D, menus included.
 bool WideFrame();
-void SetSceneFrame(bool scene);  // Direct3D, at each swap
 
 // Xbox language codes. Wanted: the game's "language" setting, French without one. Active: the one the console reports;
 // it is the wanted one as of the first time it is asked, until the game's hooks have reloaded into another.

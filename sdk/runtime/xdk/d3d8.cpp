@@ -635,6 +635,7 @@ HLE_STDCALL(D3DDevice_GetDepthStencilSurface2, 0) {
 namespace {
 std::atomic<uint32_t> g_presents{0};
 bool g_scene_drawn = false;  // this frame drew 3D geometry
+bool g_scene_last = false;   // the frame before did: what is drawn ahead of this one's scene is its backdrop
 }  // namespace
 
 HLE_STDCALL(D3DDevice_Swap, 1) {
@@ -661,7 +662,7 @@ HLE_STDCALL(D3DDevice_Swap, 1) {
         }
     }
     Walk(Dev(kDevPush));  // reports asked for at the end of the frame
-    app::SetSceneFrame(g_scene_drawn);
+    g_scene_last = g_scene_drawn;
     g_scene_drawn = false;
     if (g_backend) g_backend->Present(SurfaceOf(g_buffers[1]));
     app::Pace();
@@ -1312,10 +1313,11 @@ uint32_t UpVertices(const void* src, uint32_t bytes) {
 
 // 2D on a 16:9 picture. Pretransformed vertices are in screen pixels, which a 16:9 output stretches by 4/3: over a 3D
 // scene they are drawn 3/4 as wide around the centre, so the interface keeps its proportions and what the title placed
-// over the scene stays on it. Draws as wide as the screen (fades, tints) still cover it. Frames without a scene are
-// shown 4:3 (app::WideFrame) and left alone.
+// over the scene stays on it. Draws as wide as the screen (fades, tints, backdrops, videos) still cover it. Menus,
+// loading screens and videos, which have no scene, follow the same rule. What a frame with a scene draws ahead of it
+// is left alone.
 const void* Fit2D(const void* vertices, uint32_t used, uint32_t stride) {
-    if (!g_scene_drawn || !app::Widescreen() || stride < 16) return vertices;
+    if ((!g_scene_drawn && g_scene_last) || !app::Widescreen() || stride < 16) return vertices;
     uint32_t w = 0, h = 0, screen_w = 0, screen_h = 0;
     gpu::SurfaceSize(g_state.rt, w, h);
     gpu::SurfaceSize(SurfaceOf(g_buffers[0]), screen_w, screen_h);

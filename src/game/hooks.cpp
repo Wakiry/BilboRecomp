@@ -12,11 +12,16 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <initializer_list>
 #include <iterator>
+#include <string>
+#include <vector>
 
 #include "app/app.h"
 #include "core/log.h"
+#include "kernel/kernel.h"
 #include "xdk/hle.h"
 
 // 16:9 for a 4:3 game. The title never looks at the console's widescreen flag, so a widescreen output would show its
@@ -49,6 +54,53 @@ bool Corrected(const uint8_t* base, uint32_t view) {
 
 // Points the CPU places on screen (markers over enemies) are left in 4:3 pixels: they are drawn as 2D, which the
 // Direct3D layer narrows around the centre along with the rest of the interface, onto the spot the 3D shows.
+
+// The story videos are 640x320 pictures the game writes into its 640x480 back buffer with black above and below; a
+// 16:9 output shows black there too. On such an output the picture is enlarged to the back buffer's height, in its own
+// proportions once presented (4/3 wider than the buffer), and loses some 5% on each side. Other videos are left alone.
+namespace {
+constexpr uint32_t kScreenW = 640, kScreenH = 480, kStoryH = 320;
+
+// a and b mixed, f/256 of b, on the four 8 bit channels of a pixel
+uint32_t Mix(uint32_t a, uint32_t b, uint32_t f) {
+    const uint32_t low = ((a & 0x00FF00FF) * (256 - f) + (b & 0x00FF00FF) * f) >> 8;
+    const uint32_t high = ((a >> 8) & 0x00FF00FF) * (256 - f) + ((b >> 8) & 0x00FF00FF) * f;
+    return (low & 0x00FF00FF) | (high & 0xFF00FF00);
+}
+
+// picture: the first of the story video's rows in the back buffer
+void EnlargeStoryVideo(uint8_t* picture, uint32_t pitch) {
+    static std::vector<uint32_t> source(kScreenW * kStoryH);
+    for (uint32_t y = 0; y < kStoryH; y++) std::memcpy(&source[y * kScreenW], picture + size_t(y) * pitch, kScreenW * 4);
+    // the middle of the picture that fills the screen: 320 rows become 480, and 3/4 of that enlargement across
+    constexpr float kDown = float(kStoryH) / kScreenH, kAcross = kDown / 0.75f;
+    constexpr float kLeft = (kScreenW - kScreenW * kAcross) * 0.5f;
+    uint8_t* screen = picture - size_t((kScreenH - kStoryH) / 2 - 4) * pitch;  // where the game placed the picture
+    static uint32_t line[kScreenW];
+    for (uint32_t y = 0; y < kScreenH; y++) {
+        const float sy = std::clamp((y + 0.5f) * kDown - 0.5f, 0.0f, float(kStoryH - 1));
+        const uint32_t y0 = uint32_t(sy), y1 = std::min(y0 + 1, kStoryH - 1), fy = uint32_t((sy - y0) * 256.0f);
+        for (uint32_t x = 0; x < kScreenW; x++) {
+            const float sx = std::clamp(kLeft + (x + 0.5f) * kAcross - 0.5f, 0.0f, float(kScreenW - 1));
+            const uint32_t x0 = uint32_t(sx), x1 = std::min(x0 + 1, kScreenW - 1), fx = uint32_t((sx - x0) * 256.0f);
+            line[x] = Mix(Mix(source[y0 * kScreenW + x0], source[y0 * kScreenW + x1], fx),
+                          Mix(source[y1 * kScreenW + x0], source[y1 * kScreenW + x1], fx), fy);
+        }
+        std::memcpy(screen + size_t(y) * pitch, line, sizeof(line));
+    }
+}
+}  // namespace
+
+// BinkCopyToBuffer(bink, destination, pitch, height, x, y, flags); a bink starts with the video's width and height
+X86_EXTERN_FUNC(__imp__sub_BinkCopyToBuffer);
+X86_FUNC(sub_BinkCopyToBuffer) {
+    const uint32_t bink = Read<uint32_t>(base, ctx.esp + 4), to = Read<uint32_t>(base, ctx.esp + 8),
+                   pitch = Read<uint32_t>(base, ctx.esp + 12);
+    __imp__sub_BinkCopyToBuffer(ctx, base);
+    if (app::Widescreen() && Read<uint32_t>(base, bink) == kScreenW && Read<uint32_t>(base, bink + 4) == kStoryH &&
+        pitch >= kScreenW * 4)
+        EnlargeStoryVideo(base + to, pitch);
+}
 
 // view::UpdateV2C(): the projection matrix, computed again when flag 4 is set. [0][0] is at +10C. The flag is set
 // every time, so that switching the option takes effect at once.
@@ -294,17 +346,116 @@ X86_FUNC(sub_Ui_UpdateStreams) {
     __imp__sub_Ui_UpdateStreams(ctx, base);
 }
 
+// For what counts calls instead of time: true as often as the console would have shown a frame. `due` is the caller's
+// own, the console frames not yet given to it.
+namespace {
+bool ConsoleFrameDue(float& due) {
+    due += g_frame_share;
+    if (due < 1.0f) return false;
+    due -= 1.0f;
+    return true;
+}
+}  // namespace
+
 // The ladybirds take one step a call, turning at random: they are updated only as often as on the console.
 X86_EXTERN_FUNC(__imp__sub_Ui_UpdateLadybirds);
 X86_FUNC(sub_Ui_UpdateLadybirds) {
-    static float due = 0.0f;  // console frames not yet given to them
-    due += g_frame_share;
-    if (due < 1.0f) {
+    static float due = 0.0f;
+    if (!ConsoleFrameDue(due)) {
         ctx.esp += 4;  // return without doing anything
         return;
     }
-    due -= 1.0f;
     __imp__sub_Ui_UpdateLadybirds(ctx, base);
+}
+
+// The lockpicking game of the chests takes a fixed time off its clock and turns its dials a step every call: at high
+// frame rates it ran out before a chest could be opened.
+namespace {
+uint32_t g_lock_steps = 0;  // the steps the lockpicking game has taken
+}  // namespace
+
+X86_EXTERN_FUNC(__imp__sub_Ui_LockPickUpdate);
+X86_FUNC(sub_Ui_LockPickUpdate) {
+    static float due = 0.0f;
+    if (!ConsoleFrameDue(due)) {
+        ctx.eax = 0;  // still being played
+        ctx.esp += 4;
+        return;
+    }
+    g_lock_steps++;
+    __imp__sub_Ui_LockPickUpdate(ctx, base);
+}
+
+// Two of the locks have a mark going round. The step sets the angle it turns by, and each draw of the lock being picked
+// turns the mark by that angle again: on screen it ran ahead of where the game counts it. Only the first draw after a
+// step turns it.
+namespace {
+void DrawLockOncePerStep(void (*draw)(X86Context&, uint8_t*), X86Context& ctx, uint8_t* base, uint32_t angle_at,
+                         uint32_t& drawn) {
+    const bool picked = Read<uint32_t>(base, ctx.ecx + 0x18) != 0;  // the other locks' draws turn nothing
+    if (!picked || drawn != g_lock_steps) {
+        if (picked) drawn = g_lock_steps;
+        draw(ctx, base);
+        return;
+    }
+    const uint32_t at = ctx.ecx + angle_at, angle = Read<uint32_t>(base, at), none = 0;
+    std::memcpy(base + at, &none, sizeof(none));
+    draw(ctx, base);
+    std::memcpy(base + at, &angle, sizeof(angle));
+}
+}  // namespace
+
+X86_EXTERN_FUNC(__imp__sub_Ui_DrawLockWheel);
+X86_FUNC(sub_Ui_DrawLockWheel) {
+    static uint32_t drawn = 0;
+    DrawLockOncePerStep(__imp__sub_Ui_DrawLockWheel, ctx, base, 0x2C4, drawn);
+}
+
+X86_EXTERN_FUNC(__imp__sub_Ui_DrawLockDial);
+X86_FUNC(sub_Ui_DrawLockDial) {
+    static uint32_t drawn = 0;
+    DrawLockOncePerStep(__imp__sub_Ui_DrawLockDial, ctx, base, 0xBC, drawn);
+}
+
+// The lock's clock asks for a tick or a tock, in turn, each time its marker has moved 5 pixels. At 30 FPS only every
+// other one is heard (measured on the sound output), at higher frame rates all of them: the clock sounded twice as
+// fast. The two are the same sound, so above 30 FPS the tocks are not started.
+X86_EXTERN_FUNC(__imp__sub_Sound_Play);
+X86_FUNC(sub_Sound_Play) {
+    if (g_frame_share < 1.0f && Read<uint32_t>(base, ctx.esp + 4) == SYM(Game_StrLockTock)) {
+        ctx.eax = 0;   // no sound: the game keeps 0 for its handle
+        ctx.esp += 12;  // the return address and the two arguments
+        return;
+    }
+    __imp__sub_Sound_Play(ctx, base);
+}
+
+// The cursor of the inventory and of the buy and sell screen blinks by counting draws. On the draws the console would not
+// have made, the count is kept from reaching the next blink and put back afterwards.
+namespace {
+void DrawWithConsoleBlink(void (*draw)(X86Context&, uint8_t*), X86Context& ctx, uint8_t* base, uint32_t count_at,
+                          float& due) {
+    if (ConsoleFrameDue(due)) {
+        draw(ctx, base);
+        return;
+    }
+    const int32_t count = Read<int32_t>(base, count_at), held = 1;
+    std::memcpy(base + count_at, &held, sizeof(held));
+    draw(ctx, base);
+    std::memcpy(base + count_at, &count, sizeof(count));
+}
+}  // namespace
+
+X86_EXTERN_FUNC(__imp__sub_Ui_DrawInventory);
+X86_FUNC(sub_Ui_DrawInventory) {
+    static float due = 0.0f;
+    DrawWithConsoleBlink(__imp__sub_Ui_DrawInventory, ctx, base, ctx.ecx + 0x444, due);
+}
+
+X86_EXTERN_FUNC(__imp__sub_Ui_DrawVendor);
+X86_FUNC(sub_Ui_DrawVendor) {
+    static float due = 0.0f;
+    DrawWithConsoleBlink(__imp__sub_Ui_DrawVendor, ctx, base, ctx.ecx + 0x4BC, due);
 }
 
 // the turn each draw adds to the angle (+4 of the view) is scaled like the other steps
@@ -410,4 +561,58 @@ X86_FUNC(sub_Bilbo_UpdateJump) {
     WriteFloat(base, bilbo + 0x5D4, tested);
     __imp__sub_Bilbo_UpdateJump(ctx, base);
     if (Read<float>(base, bilbo + 0x5D4) == tested) WriteFloat(base, bilbo + 0x5D4, rise);
+}
+
+// The game finds a save again by rebuilding its name, "(slot)Chapter title", in the console's language, and the USA
+// version only has the English titles: a save made in another language, or by the other version, is listed but cannot
+// be loaded. When a slot already holds this chapter under another name, that name is used: it loads, and saving over
+// it replaces it instead of leaving it beside a second copy.
+namespace {
+
+// The name in a save's SaveMeta.xbx (UTF-16, "Name=..."), in the game's 8-bit characters.
+std::string ReadSaveTitle(const std::filesystem::path& folder) {
+    std::ifstream file(folder / "SaveMeta.xbx", std::ios::binary);
+    std::string line;
+    char pair[2];
+    while (file.read(pair, 2)) {
+        const uint32_t c = static_cast<uint8_t>(pair[0]) | static_cast<uint32_t>(static_cast<uint8_t>(pair[1])) << 8;
+        if (c == 0xFEFF) continue;
+        if (c == '\r' || c == '\n') break;
+        if (c > 0xFF) return {};
+        line += static_cast<char>(c);
+    }
+    return line.rfind("Name=", 0) == 0 ? line.substr(5) : std::string();
+}
+
+// The name of the save holding this chapter in this slot, empty when `native` is one or when there is none. The save
+// says which in its header: +0 is 1, +4 the chapter, +34 the slot.
+std::string ExistingSaveName(const std::string& native, uint32_t chapter, uint32_t slot) {
+    const std::string root = kernel::ResolvePath("U:\\", 0);
+    if (root.empty()) return {};
+    std::string other;
+    std::error_code error;
+    for (std::filesystem::directory_iterator it(root, error), end; !error && it != end; it.increment(error)) {
+        std::ifstream save(it->path() / "GameSlot.hbt", std::ios::binary);
+        uint32_t header[14];
+        if (!save.read(reinterpret_cast<char*>(header), sizeof(header))) continue;
+        if (header[0] != 1 || header[1] != chapter || header[13] != slot) continue;
+        const std::string name = ReadSaveTitle(it->path());
+        if (name == native) return {};
+        if (!name.empty()) other = name;
+    }
+    return other;
+}
+
+}  // namespace
+
+// The name of a save: the chapter in eax, the slot (from 0) pushed; returns a 256 byte buffer of the game's.
+X86_EXTERN_FUNC(__imp__sub_SaveName);
+X86_FUNC(sub_SaveName) {
+    const uint32_t chapter = ctx.eax, slot = Read<uint32_t>(base, ctx.esp + 4);
+    __imp__sub_SaveName(ctx, base);
+    char* name = reinterpret_cast<char*>(base + ctx.eax);
+    const std::string other = ExistingSaveName(name, chapter, slot);
+    if (other.empty() || other.size() >= 0x100) return;
+    LOGI("Save slot %u: using the existing save's name, \"%s\"", slot + 1, other.c_str());
+    std::memcpy(name, other.c_str(), other.size() + 1);
 }

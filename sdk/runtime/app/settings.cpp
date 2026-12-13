@@ -193,12 +193,8 @@ bool Widescreen() {
     return m.width * 2 >= m.height * 3;  // 3:2 or wider
 }
 
-namespace {
-std::atomic<bool> g_scene_frame{false};
-}
-
-bool WideFrame() { return g_scene_frame && Widescreen(); }
-void SetSceneFrame(bool scene) { g_scene_frame = scene; }
+// every frame of a widescreen output is 16:9: the Direct3D layer keeps the proportions of what is 2D in it
+bool WideFrame() { return Widescreen(); }
 
 uint32_t WantedLanguage() {
     for (const Option& o : kGame.options)

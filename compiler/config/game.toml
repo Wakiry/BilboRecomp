@@ -40,6 +40,16 @@ Ui_DrawItemView            = 0x0E5CD0  # a 3D object turning in a menu, its angl
 Ui_MenuStickA              = 0x0EC8F0
 Ui_MenuStickB              = 0x0F3050
 Ui_MenuStickC              = 0x0FD000  # quests and objects
+# these count calls instead of time
+Ui_DrawInventory           = 0x0F36C0  # blinks its cursor every 16 draws (count at +0x444)
+Ui_DrawVendor              = 0x0EB780  # the same for the buy and sell screen (count at +0x4BC)
+Ui_LockPickUpdate          = 0x1016C0  # the chests' lockpicking game: its time and dials advance a step a call
+# two of the locks have a turning mark, turned again by each draw of the lock being picked (angle at +0x2C4, +0xBC)
+Ui_DrawLockWheel           = 0x100110
+Ui_DrawLockDial            = 0x1005B0
+Sound_Play                 = 0x12C6B0  # starts a sound by its name
+BinkCopyToBuffer           = 0x210D10  # writes a video's frame into the back buffer (stdcall, 7 arguments)
+SaveName                   = 0x104330  # a save's name, "(slot)Chapter title": the chapter in eax, the slot pushed
 
 # extra entry points
 [functions]
@@ -316,6 +326,7 @@ Game_FrontEnd               = 0x2B9710  # FrontEnd_Mgr: +78 state, +7C level, -1
 Game_StringMgr              = 0x37061C  # g_StringMgr
 Game_StrUi                  = 0x265B28  # "ui"
 Game_StrStrings             = 0x26B1A4  # "Strings", the same file under the name the widgets use
+Game_StrLockTock            = 0x27AB60  # "LockTimer_Tock", every other beat of the lockpicking clock
 Game_SmallObjectDistance    = 0x2AD268  # float 5000
 Game_ClutterNear            = 0x2848A4  # float 0.9
 Game_ClutterFar             = 0x2848AC  # float 1.1
