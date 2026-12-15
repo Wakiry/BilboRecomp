@@ -643,6 +643,37 @@ X86_FUNC(sub_Rope_Update) {
     __imp__sub_Rope_Update(ctx, base);
 }
 
+// The effects are only advanced by a frame longer than 0.001 s: above 1000 frames a second most frames were dropped and
+// they played in slow motion. For an update taking the frame's time (thiscall, one argument), a shorter frame is
+// skipped and its time kept for that object, then given with the call that takes the total past the limit.
+void AdvanceKeepingShortFrames(X86Context& ctx, uint8_t* base, GuestFunction advance,
+                               std::vector<std::pair<uint32_t, float>>& kept) {
+    constexpr float kMinStep = 0.001f;  // the game's limit
+    const float frame = Read<float>(base, ctx.esp + 4);
+    auto it = std::find_if(kept.begin(), kept.end(), [&](const auto& k) { return k.first == ctx.ecx; });
+    if (frame <= 0.0f || (it == kept.end() && frame > kMinStep)) {
+        advance(ctx, base);
+        return;
+    }
+    const float total = frame + (it == kept.end() ? 0.0f : it->second);
+    if (total <= kMinStep) {
+        if (it == kept.end()) kept.push_back({ctx.ecx, total});
+        else it->second = total;
+        ctx.esp += 8;  // not this frame: the return address and the argument
+        return;
+    }
+    if (it != kept.end()) kept.erase(it);
+    WriteFloat(base, ctx.esp + 4, total);
+    advance(ctx, base);
+}
+
+// A placed effect, once a frame: the blue aura over the save pedestals, among others.
+X86_EXTERN_FUNC(__imp__sub_FxObject_Advance);
+X86_FUNC(sub_FxObject_Advance) {
+    static std::vector<std::pair<uint32_t, float>> kept;
+    AdvanceKeepingShortFrames(ctx, base, __imp__sub_FxObject_Advance, kept);
+}
+
 // A walking character following its path, once a frame. When it turns with an animation (the troll of chapter 2,
 // after the cutscene by the stone), the turn of this frame is dropped if it is under 0.01 radian: with no limit every
 // frame's turn was under that, the troll never faced its way and walked on the spot. The two limits shrink with the
