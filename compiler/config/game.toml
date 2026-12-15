@@ -35,6 +35,8 @@ Actor_GroundMove           = 0x071F50
 Actor_SweepMove            = 0x0B2E40
 Npc_FollowPath             = 0x17B340  # moves and turns a walking character along its path, once a frame (troll of chapter 2)
 Rope_Update                = 0x0C0F80  # a rope or vine, once a frame: its physics, shrinking and regrowing use Game_RopeStep
+FxObject_Advance           = 0x08C320  # fx_object::OnAdvanceLogic(dt): advances its effect only when dt > 0.001 s (save pedestal aura)
+UiFx_Advance               = 0x1736B0  # ui_fx_mgr::OnAdvanceLogic(dt): the same for the interface's effects (heart gained)
 # the interface's updates, which the game gives a fixed time every frame
 Ui_Input                   = 0x122530  # the dialogs' buttons and key repeat; arg: frames elapsed, always 1
 Ui_Animate                 = 0x121680  # the dialogs' animations; arg: 1/30 s while drawing, 1 in the waiting loops
