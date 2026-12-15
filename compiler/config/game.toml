@@ -28,6 +28,13 @@ Eng_PageFlip               = 0x12D920
 Game_Clock                 = 0x14D190
 Bilbo_UpdateJump           = 0x04D500
 Bilbo_UpdateMove           = 0x04FD60  # applies gravity and moves Bilbo, once a frame in most states
+Bilbo_LadderMove           = 0x051B10  # moves Bilbo along a ladder, once a frame while he is on one
+# the moves with collision of Bilbo and the other characters: a move shorter than Game_MinMove is dropped
+Actor_Move                 = 0x071210
+Actor_GroundMove           = 0x071F50
+Actor_SweepMove            = 0x0B2E40
+Npc_FollowPath             = 0x17B340  # moves and turns a walking character along its path, once a frame (troll of chapter 2)
+Rope_Update                = 0x0C0F80  # a rope or vine, once a frame: its physics, shrinking and regrowing use Game_RopeStep
 # the interface's updates, which the game gives a fixed time every frame
 Ui_Input                   = 0x122530  # the dialogs' buttons and key repeat; arg: frames elapsed, always 1
 Ui_Animate                 = 0x121680  # the dialogs' animations; arg: 1/30 s while drawing, 1 in the waiting loops
@@ -47,6 +54,8 @@ Ui_LockPickUpdate          = 0x1016C0  # the chests' lockpicking game: its time 
 # two of the locks have a turning mark, turned again by each draw of the lock being picked (angle at +0x2C4, +0xBC)
 Ui_DrawLockWheel           = 0x100110
 Ui_DrawLockDial            = 0x1005B0
+Ui_DrawLockPick            = 0x1011B0  # the chests' lockpicking screen: shutters, locks, then its 640 wide frame
+Ui_DrawSprite              = 0x0E73A0  # a 2D picture: corners x,y at +0 +C +18 +24, drawn as a quad
 Sound_Play                 = 0x12C6B0  # starts a sound by its name
 BinkCopyToBuffer           = 0x210D10  # writes a video's frame into the back buffer (stdcall, 7 arguments)
 SaveName                   = 0x104330  # a save's name, "(slot)Chapter title": the chapter in eax, the slot pushed
@@ -338,6 +347,9 @@ Game_QuestMgr               = 0x2B2B58
 Game_MinMove                = 0x2939C0  # float 0.1, a shorter move in one frame is dropped (move function 0x71210)
 Game_MinMoveSq              = 0x269760  # float 0.0001, the same as a squared length, tested first
 Game_AirAttackDrop          = 0x26BE04  # float 14: frames of gravity given at once to drop Bilbo after a mid-air attack (0x4FD60)
+Game_MinTurn                = 0x26602C  # float 0.01 rad, a smaller turn in one frame is dropped by Npc_FollowPath (shared constant)
+Game_MinTurnNeg             = 0x281B54  # float -0.01, the same to the other side
+Game_RopeStep               = 0x2749D8  # float 0.033: the fixed time a rope is advanced by every frame (Rope_Update only)
 Ui_StickStep                = 0x293A1C  # float 0.2, what a held stick adds a frame to a menu cursor (shared constant)
 
 # argument locations in API order for functions a link time code generated library compiled with another
