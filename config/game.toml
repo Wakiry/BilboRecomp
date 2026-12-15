@@ -29,6 +29,10 @@ Game_Clock                 = 0x14D190
 Bilbo_UpdateJump           = 0x04D500
 Bilbo_UpdateMove           = 0x04FD60  # applies gravity and moves Bilbo, once a frame in most states
 # the moves with collision of Bilbo and the other characters: a move shorter than Game_MinMove is dropped
+Actor_Move                 = 0x071210
+Actor_GroundMove           = 0x071F50
+Actor_SweepMove            = 0x0B2E40
+Npc_FollowPath             = 0x17B340  # moves and turns a walking character along its path, once a frame (troll of chapter 2)
 # the interface's updates, which the game gives a fixed time every frame
 Ui_Input                   = 0x122530  # the dialogs' buttons and key repeat; arg: frames elapsed, always 1
 Ui_Animate                 = 0x121680  # the dialogs' animations; arg: 1/30 s while drawing, 1 in the waiting loops
@@ -341,6 +345,8 @@ Game_QuestMgr               = 0x2B2B58
 Game_MinMove                = 0x2939C0  # float 0.1, a shorter move in one frame is dropped (move function 0x71210)
 Game_MinMoveSq              = 0x269760  # float 0.0001, the same as a squared length, tested first
 Game_AirAttackDrop          = 0x26BE04  # float 14: frames of gravity given at once to drop Bilbo after a mid-air attack (0x4FD60)
+Game_MinTurn                = 0x26602C  # float 0.01 rad, a smaller turn in one frame is dropped by Npc_FollowPath (shared constant)
+Game_MinTurnNeg             = 0x281B54  # float -0.01, the same to the other side
 Ui_StickStep                = 0x293A1C  # float 0.2, what a held stick adds a frame to a menu cursor (shared constant)
 
 # argument locations in API order for functions a link time code generated library compiled with another

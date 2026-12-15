@@ -573,31 +573,89 @@ X86_FUNC(sub_Game_Clock) {
     WriteFloat(base, clock + 0x28, floor_ms);
 }
 
-// Bilbo's gravity and movement, once a frame. Two things there only work at the console's frame rate.
-// After a mid-air attack he hangs for a moment, then is dropped: his speed is set to 14 frames' worth of gravity,
+// The game drops a move shorter than 0.1 unit in one frame. At high frame rates a step is shorter than that: the start
+// of a fall (Bilbo stayed floating above about 120 frames a second) or a slow walk (with no limit a troll stood stuck).
+// While something moves, the two minimums shrink with the square of the frame's time, as the first step of a fall does.
+namespace {
+struct ShortMovesKept {
+    static inline bool active = false;  // one move inside another must not shrink them twice
+    uint8_t* base;
+    float min_move = 0.0f, min_move_sq = 0.0f;
+    bool shrunk = false;
+    ShortMovesKept(uint8_t* base, float frame) : base(base) {  // frame: its time, in seconds
+        constexpr float kFrame = 1.0f / 60.0f;
+        if (active || frame <= 0.0f || frame >= kFrame) return;
+        const float scale = (frame / kFrame) * (frame / kFrame);
+        min_move = Read<float>(base, SYM(Game_MinMove));
+        min_move_sq = Read<float>(base, SYM(Game_MinMoveSq));
+        WriteFloat(base, SYM(Game_MinMove), min_move * scale);
+        WriteFloat(base, SYM(Game_MinMoveSq), min_move_sq * scale * scale);
+        shrunk = active = true;
+    }
+    ~ShortMovesKept() {
+        if (!shrunk) return;
+        WriteFloat(base, SYM(Game_MinMove), min_move);
+        WriteFloat(base, SYM(Game_MinMoveSq), min_move_sq);
+        active = false;
+    }
+};
+}  // namespace
+
+// The moves with collision of the characters (enemies as well as Bilbo).
+X86_EXTERN_FUNC(__imp__sub_Actor_Move);
+X86_FUNC(sub_Actor_Move) {
+    ShortMovesKept keep(base, g_frame_share / 30.0f);
+    __imp__sub_Actor_Move(ctx, base);
+}
+
+X86_EXTERN_FUNC(__imp__sub_Actor_GroundMove);
+X86_FUNC(sub_Actor_GroundMove) {
+    ShortMovesKept keep(base, g_frame_share / 30.0f);
+    __imp__sub_Actor_GroundMove(ctx, base);
+}
+
+X86_EXTERN_FUNC(__imp__sub_Actor_SweepMove);
+X86_FUNC(sub_Actor_SweepMove) {
+    ShortMovesKept keep(base, g_frame_share / 30.0f);
+    __imp__sub_Actor_SweepMove(ctx, base);
+}
+
+// A walking character following its path, once a frame. When it turns with an animation (the troll of chapter 2,
+// after the cutscene by the stone), the turn of this frame is dropped if it is under 0.01 radian: with no limit every
+// frame's turn was under that, the troll never faced its way and walked on the spot. The two limits shrink with the
+// frame's time.
+X86_EXTERN_FUNC(__imp__sub_Npc_FollowPath);
+X86_FUNC(sub_Npc_FollowPath) {
+    if (g_frame_share >= 1.0f) {
+        __imp__sub_Npc_FollowPath(ctx, base);
+        return;
+    }
+    const float min_turn = Read<float>(base, SYM(Game_MinTurn));
+    const float min_turn_neg = Read<float>(base, SYM(Game_MinTurnNeg));
+    WriteFloat(base, SYM(Game_MinTurn), min_turn * g_frame_share);
+    WriteFloat(base, SYM(Game_MinTurnNeg), min_turn_neg * g_frame_share);
+    __imp__sub_Npc_FollowPath(ctx, base);
+    WriteFloat(base, SYM(Game_MinTurn), min_turn);
+    WriteFloat(base, SYM(Game_MinTurnNeg), min_turn_neg);
+}
+
+// Bilbo's gravity and movement, once a frame. Besides short moves, one thing there only works at the console's frame
+// rate. After a mid-air attack he hangs for a moment, then is dropped: his speed is set to 14 frames' worth of gravity,
 // so the shorter the frame, the slower he fell, and he glided for seconds. It is set from a 1/30 s frame instead.
-// The game also drops a move shorter than 0.1 unit and then reads his speed back from the distance he really covered.
-// Above about 120 frames a second the start of a fall is shorter than that, and he stayed floating. While it runs, the
-// two minimums shrink with the square of the frame's time, as the first step of a fall does.
+// The game also reads his speed back from the distance he really covered, so the short moves are kept all along.
 X86_EXTERN_FUNC(__imp__sub_Bilbo_UpdateMove);
 X86_FUNC(sub_Bilbo_UpdateMove) {
-    constexpr float kConsoleFrame = 1.0f / 30.0f, kFrame = 1.0f / 60.0f;
+    constexpr float kConsoleFrame = 1.0f / 30.0f;
     float frame = Read<float>(base, ctx.ecx + 0x7A0);  // this frame's time, in seconds
     if (frame <= 0.0f || frame >= kConsoleFrame) {
         __imp__sub_Bilbo_UpdateMove(ctx, base);
         return;
     }
-    float scale = frame < kFrame ? (frame / kFrame) * (frame / kFrame) : 1.0f;
+    ShortMovesKept keep(base, frame);
     float drop = Read<float>(base, SYM(Game_AirAttackDrop));
-    float min_move = Read<float>(base, SYM(Game_MinMove));
-    float min_move_sq = Read<float>(base, SYM(Game_MinMoveSq));
     WriteFloat(base, SYM(Game_AirAttackDrop), drop * (kConsoleFrame / frame));
-    WriteFloat(base, SYM(Game_MinMove), min_move * scale);
-    WriteFloat(base, SYM(Game_MinMoveSq), min_move_sq * scale * scale);
     __imp__sub_Bilbo_UpdateMove(ctx, base);
     WriteFloat(base, SYM(Game_AirAttackDrop), drop);
-    WriteFloat(base, SYM(Game_MinMove), min_move);
-    WriteFloat(base, SYM(Game_MinMoveSq), min_move_sq);
 }
 
 // Bilbo's jump, checked once a frame (the jump state's update): it counts him as landed when his height above the
