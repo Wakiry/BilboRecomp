@@ -457,8 +457,27 @@ X86_FUNC(sub_Ui_DrawSprite) {
 // The lock's clock asks for a tick or a tock, in turn, each time its marker has moved 5 pixels. At 30 FPS only every
 // other one is heard (measured on the sound output), at higher frame rates all of them: the clock sounded twice as
 // fast. The two are the same sound, so above 30 FPS the tocks are not started.
+//
+// While Bilbo climbs a rope, a chain or a vine, the game starts its climbing sound again every frame. At 30 FPS that
+// is every 1/30 s; with no limit it was every 2 or 3 ms and the overlapping starts sounded like an echo. Above 30 FPS
+// the climbing sound is started at most once per console frame.
 X86_EXTERN_FUNC(__imp__sub_Sound_Play);
 X86_FUNC(sub_Sound_Play) {
+    static float climb_due = 1.0f;  // console frames since the last climbing sound
+    if (g_frame_share < 1.0f) {
+        const uint32_t name = Read<uint32_t>(base, ctx.esp + 4);
+        char text[15] = {};
+        for (uint32_t i = 0; name && i < 14; ++i) text[i] = static_cast<char>(Read<uint8_t>(base, name + i));
+        if (std::strcmp(text, "BilboRopeClimb") == 0) {
+            climb_due += g_frame_share;
+            if (climb_due < 1.0f) {
+                ctx.eax = 0;   // no sound: the game keeps 0 for its handle
+                ctx.esp += 12;  // the return address and the two arguments
+                return;
+            }
+            climb_due = std::min(climb_due - 1.0f, 1.0f);
+        }
+    }
     if (g_frame_share < 1.0f && Read<uint32_t>(base, ctx.esp + 4) == SYM(Game_StrLockTock)) {
         ctx.eax = 0;   // no sound: the game keeps 0 for its handle
         ctx.esp += 12;  // the return address and the two arguments
