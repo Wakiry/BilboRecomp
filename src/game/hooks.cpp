@@ -674,6 +674,13 @@ X86_FUNC(sub_FxObject_Advance) {
     AdvanceKeepingShortFrames(ctx, base, __imp__sub_FxObject_Advance, kept);
 }
 
+// The interface's effects, once a frame: the sparkles when the bar over the hearts fills and a heart is gained.
+X86_EXTERN_FUNC(__imp__sub_UiFx_Advance);
+X86_FUNC(sub_UiFx_Advance) {
+    static std::vector<std::pair<uint32_t, float>> kept;
+    AdvanceKeepingShortFrames(ctx, base, __imp__sub_UiFx_Advance, kept);
+}
+
 // A walking character following its path, once a frame. When it turns with an animation (the troll of chapter 2,
 // after the cutscene by the stone), the turn of this frame is dropped if it is under 0.01 radian: with no limit every
 // frame's turn was under that, the troll never faced its way and walked on the spot. The two limits shrink with the
