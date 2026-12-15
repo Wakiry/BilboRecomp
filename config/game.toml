@@ -28,6 +28,7 @@ Eng_PageFlip               = 0x12D920
 Game_Clock                 = 0x14D190
 Bilbo_UpdateJump           = 0x04D500
 Bilbo_UpdateMove           = 0x04FD60  # applies gravity and moves Bilbo, once a frame in most states
+# the moves with collision of Bilbo and the other characters: a move shorter than Game_MinMove is dropped
 # the interface's updates, which the game gives a fixed time every frame
 Ui_Input                   = 0x122530  # the dialogs' buttons and key repeat; arg: frames elapsed, always 1
 Ui_Animate                 = 0x121680  # the dialogs' animations; arg: 1/30 s while drawing, 1 in the waiting loops
@@ -47,6 +48,8 @@ Ui_LockPickUpdate          = 0x1016C0  # the chests' lockpicking game: its time 
 # two of the locks have a turning mark, turned again by each draw of the lock being picked (angle at +0x2C4, +0xBC)
 Ui_DrawLockWheel           = 0x100110
 Ui_DrawLockDial            = 0x1005B0
+Ui_DrawLockPick            = 0x1011B0  # the chests' lockpicking screen: shutters, locks, then its 640 wide frame
+Ui_DrawSprite              = 0x0E73A0  # a 2D picture: corners x,y at +0 +C +18 +24, drawn as a quad
 Sound_Play                 = 0x12C6B0  # starts a sound by its name
 BinkCopyToBuffer           = 0x210D10  # writes a video's frame into the back buffer (stdcall, 7 arguments)
 SaveName                   = 0x104330  # a save's name, "(slot)Chapter title": the chapter in eax, the slot pushed

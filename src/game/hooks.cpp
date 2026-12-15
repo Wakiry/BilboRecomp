@@ -417,6 +417,43 @@ X86_FUNC(sub_Ui_DrawLockDial) {
     DrawLockOncePerStep(__imp__sub_Ui_DrawLockDial, ctx, base, 0xBC, drawn);
 }
 
+// The lockpicking screen's frame is a picture as wide as the screen. On a 16:9 output the Direct3D layer leaves 2D
+// that wide stretched (it is taken for a backdrop) and narrows the rest around the centre: the frame's bars no longer
+// lay over the shutters and locks. Drawn 2 pixels in from each edge, the frame is narrowed with them.
+namespace {
+bool g_drawing_lock = false;
+}
+
+X86_EXTERN_FUNC(__imp__sub_Ui_DrawLockPick);
+X86_FUNC(sub_Ui_DrawLockPick) {
+    g_drawing_lock = true;
+    __imp__sub_Ui_DrawLockPick(ctx, base);
+    g_drawing_lock = false;
+}
+
+X86_EXTERN_FUNC(__imp__sub_Ui_DrawSprite);
+X86_FUNC(sub_Ui_DrawSprite) {
+    if (!g_drawing_lock || !app::Widescreen()) {
+        __imp__sub_Ui_DrawSprite(ctx, base);
+        return;
+    }
+    const uint32_t sprite = ctx.ecx;
+    constexpr uint32_t kCornerX[4] = {0x00, 0x0C, 0x18, 0x24};
+    float x[4], lo = 1e9f, hi = -1e9f;
+    for (int i = 0; i < 4; i++) {
+        x[i] = Read<float>(base, sprite + kCornerX[i]);
+        lo = std::min(lo, x[i]);
+        hi = std::max(hi, x[i]);
+    }
+    const bool full = lo <= 1.0f && hi >= float(kScreenW) - 2.0f;
+    if (full)
+        for (int i = 0; i < 4; i++)
+            WriteFloat(base, sprite + kCornerX[i], lo + 2.0f + (x[i] - lo) * (hi - lo - 4.0f) / (hi - lo));
+    __imp__sub_Ui_DrawSprite(ctx, base);
+    if (full)
+        for (int i = 0; i < 4; i++) WriteFloat(base, sprite + kCornerX[i], x[i]);
+}
+
 // The lock's clock asks for a tick or a tock, in turn, each time its marker has moved 5 pixels. At 30 FPS only every
 // other one is heard (measured on the sound output), at higher frame rates all of them: the clock sounded twice as
 // fast. The two are the same sound, so above 30 FPS the tocks are not started.
