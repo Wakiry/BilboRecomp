@@ -32,6 +32,7 @@ Actor_Move                 = 0x071250
 Actor_GroundMove           = 0x071FB0
 Actor_SweepMove            = 0x0B2F00
 Npc_FollowPath             = 0x17AE30
+Rope_Update                = 0x0C0DB0
 Bilbo_UpdateMove           = 0x04FD90
 Ui_Input                   = 0x122080
 Ui_Animate                 = 0x1212C0
@@ -336,6 +337,7 @@ Game_MinMoveSq              = 0x2692B8
 Game_AirAttackDrop          = 0x26B964
 Game_MinTurn                = 0x265B88
 Game_MinTurnNeg             = 0x2811FC
+Game_RopeStep               = 0x274538
 Ui_StickStep                = 0x2930BC
 [abi]
 D3DDevice_SelectVertexShader = ["eax", "ebx"]

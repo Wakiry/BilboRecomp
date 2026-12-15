@@ -620,6 +620,29 @@ X86_FUNC(sub_Actor_SweepMove) {
     __imp__sub_Actor_SweepMove(ctx, base);
 }
 
+// A rope or vine, once a frame (arg: the frame's time). Its physics, its shrinking under Bilbo (a rope that falls away)
+// and its regrowing all advance by a fixed 0.033 s every frame, whatever the frame's time: with no limit such a rope
+// fell and came back in no time. A smaller step is no cure: the rope's fall is skipped for a step under 0.033 s
+// (0xBE1C0), so it vanished without falling and never grew back. Each rope is advanced only once per console frame.
+X86_EXTERN_FUNC(__imp__sub_Rope_Update);
+X86_FUNC(sub_Rope_Update) {
+    if (g_frame_share >= 1.0f) {
+        __imp__sub_Rope_Update(ctx, base);
+        return;
+    }
+    static std::vector<std::pair<uint32_t, float>> due;  // each rope and its console frames not yet run
+    auto it = std::find_if(due.begin(), due.end(), [&](const auto& d) { return d.first == ctx.ecx; });
+    if (it == due.end()) it = due.insert(due.end(), {ctx.ecx, 1.0f});
+    it->second += g_frame_share;
+    if (it->second < 1.0f) {
+        ctx.esp += 8;  // not this frame: the return address and the argument
+        return;
+    }
+    it->second = std::min(it->second - 1.0f, 1.0f);
+    WriteFloat(base, ctx.esp + 4, 1.0f / 30.0f);  // the time of the console frame it advances by
+    __imp__sub_Rope_Update(ctx, base);
+}
+
 // A walking character following its path, once a frame. When it turns with an animation (the troll of chapter 2,
 // after the cutscene by the stone), the turn of this frame is dropped if it is under 0.01 radian: with no limit every
 // frame's turn was under that, the troll never faced its way and walked on the spot. The two limits shrink with the
