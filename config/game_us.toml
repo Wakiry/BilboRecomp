@@ -28,6 +28,7 @@ StringMgr_LoadTable        = 0x1FBD90
 Eng_PageFlip               = 0x12D420
 Game_Clock                 = 0x14CDA0
 Bilbo_UpdateJump           = 0x04D530
+Bilbo_LadderMove           = 0x051B40
 Actor_Move                 = 0x071250
 Actor_GroundMove           = 0x071FB0
 Actor_SweepMove            = 0x0B2F00

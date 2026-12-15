@@ -28,6 +28,7 @@ Eng_PageFlip               = 0x12D920
 Game_Clock                 = 0x14D190
 Bilbo_UpdateJump           = 0x04D500
 Bilbo_UpdateMove           = 0x04FD60  # applies gravity and moves Bilbo, once a frame in most states
+Bilbo_LadderMove           = 0x051B10  # moves Bilbo along a ladder, once a frame while he is on one
 # the moves with collision of Bilbo and the other characters: a move shorter than Game_MinMove is dropped
 Actor_Move                 = 0x071210
 Actor_GroundMove           = 0x071F50

@@ -700,6 +700,53 @@ X86_FUNC(sub_Bilbo_UpdateJump) {
     if (Read<float>(base, bilbo + 0x5D4) == tested) WriteFloat(base, bilbo + 0x5D4, rise);
 }
 
+// Bilbo's movement along a ladder, once a frame. Each move also snaps him back against the ladder, and near the top
+// of some ladders that snap presses him into the ledge. A step of 1/30 s is long enough to get him past it, a much
+// shorter one is stopped whole by the collision: with no frame limit (some 470 frames a second) he could not climb
+// down. He moves every frame, and only once the stick has been held down a moment without moving him is he moved as
+// on the console for a short while, every 1/30 s, by the time gone by.
+X86_EXTERN_FUNC(__imp__sub_Bilbo_LadderMove);
+X86_FUNC(sub_Bilbo_LadderMove) {
+    constexpr float kConsoleFrame = 1.0f / 30.0f;
+    constexpr float kStuckAfter = 0.05f;  // seconds without moving
+    constexpr float kConsoleFor = 0.25f;  // seconds of console steps, to get clear of the ledge
+    static float stuck = 0.0f, console_left = 0.0f, waited = 0.0f;
+    uint32_t bilbo = ctx.ecx;
+    float frame = Read<float>(base, bilbo + 0x7A0);  // this frame's time, in seconds
+    if (frame <= 0.0f || frame >= kConsoleFrame) {
+        stuck = console_left = 0.0f;
+        __imp__sub_Bilbo_LadderMove(ctx, base);
+        return;
+    }
+    if (console_left > 0.0f) {
+        console_left -= frame;
+        waited += frame;
+        if (waited < kConsoleFrame) {
+            ctx.esp += 4;  // return without moving him
+            return;
+        }
+        WriteFloat(base, bilbo + 0x7A0, waited);
+        waited = 0.0f;
+        __imp__sub_Bilbo_LadderMove(ctx, base);
+        WriteFloat(base, bilbo + 0x7A0, frame);
+        return;
+    }
+    const float x = Read<float>(base, bilbo + 0x14), y = Read<float>(base, bilbo + 0x18),
+                z = Read<float>(base, bilbo + 0x1C);
+    // only going down: going up, he stands still a moment between two rungs
+    const bool pushed = Read<float>(base, bilbo + 0x4C4) < -0.3f;  // the stick, up and down
+    __imp__sub_Bilbo_LadderMove(ctx, base);
+    const bool moved = Read<float>(base, bilbo + 0x14) != x || Read<float>(base, bilbo + 0x18) != y ||
+                       Read<float>(base, bilbo + 0x1C) != z;
+    // +D8: what the move ran into. Standing still without it is the animation not having started to move him yet.
+    const bool blocked = !moved && Read<uint32_t>(base, bilbo + 0xD8) != 0;
+    stuck = pushed && blocked ? stuck + frame : 0.0f;
+    if (stuck >= kStuckAfter) {
+        stuck = waited = 0.0f;
+        console_left = kConsoleFor;
+    }
+}
+
 // The game finds a save again by rebuilding its name, "(slot)Chapter title", in the console's language, and the USA
 // version only has the English titles: a save made in another language, or by the other version, is listed but cannot
 // be loaded. When a slot already holds this chapter under another name, that name is used: it loads, and saving over
